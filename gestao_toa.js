@@ -16,6 +16,8 @@
 
   const COR = { good:'#059669', warn:'#d97706', bad:'#dc2626', accent:'#0e7c86', muted:'#6b7590', line:'#e1e5f0', text:'#1b2440' };
   const META_ADERENCIA = 0.90;              // meta de aderência (90%) — ajuste aqui
+  // NOVO (30/11/2026): produtividade ruim = média de concluídas por dia (com lançamento) ABAIXO deste número — ajuste aqui
+  const PROD_RUIM_MEDIA = 2;
   const RECARREGAR_A_CADA_MS = 5 * 60 * 1000;
   const DIAS_SEMANA = ['dom','seg','ter','qua','qui','sex','sáb'];
   const PALAVRAS_IGNORADAS = ['de','da','do','das','dos','e'];
@@ -361,6 +363,13 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden style="opacity:.6"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="2"/></svg>
                 <input id="toaBusca" type="search" placeholder="Buscar técnico ou supervisor..." aria-label="Buscar técnico">
               </div>
+              <!-- NOVO (30/11/2026): filtro de produtividade ruim -->
+              <select id="toaProdF" class="mono" style="${ESTILO_SELECT}" title="Filtra os técnicos com produtividade ruim">
+                <option value="">Produtividade: todos</option>
+                <option value="ruim">🔴 Ruim: média abaixo de ${String(PROD_RUIM_MEDIA).replace('.', ',')}/dia</option>
+                <option value="abaixo">🟠 Abaixo da média geral da equipe</option>
+                <option value="ocioso">🟡 Com dias de 0 ou 1 atividade</option>
+              </select>
               <span id="toaContagem" class="mono" style="font-size:11px; color:var(--muted); margin-left:auto;"></span>
             </div>
             <div style="overflow-x:auto; border-radius:8px;"><table id="toaTecTable"></table></div>
@@ -410,6 +419,7 @@
     });
     mostrarAba();
     let t;
+    document.getElementById('toaProdF').addEventListener('change', e => { estado.prodF = e.target.value; renderTabelaTecnicos(); });
     document.getElementById('toaBusca').addEventListener('input', e => {
       clearTimeout(t);
       t = setTimeout(() => { estado.busca = e.target.value; renderTabelaTecnicos(); if(ultimoCalculo) renderOciosos(ultimoCalculo); }, 200);
@@ -1544,11 +1554,21 @@
     if(!r || !tabela) return;
 
     const q = semAcento(estado.busca);
-    const linhas = Object.values(r.porTec)
+    // NOVO (30/11/2026): filtro de produtividade ruim
+    const todosTec = Object.values(r.porTec);
+    const somaConc = todosTec.reduce((s, p) => s + p.concluidas, 0), somaDias = todosTec.reduce((s, p) => s + p.diasLanc, 0);
+    const mediaGeral = somaDias ? somaConc / somaDias : 0;
+    const diasFracos = p => Object.values(p.dias).filter(v => v && v.total > 0 && v.concluidas <= 1).length;
+    const ehRuim = p => p.diasLanc > 0 && p.media < PROD_RUIM_MEDIA;
+    const fp = estado.prodF || '';
+    const bateProd = p => !fp || (fp === 'ruim' ? ehRuim(p) : fp === 'abaixo' ? p.diasLanc > 0 && p.media < mediaGeral : diasFracos(p) > 0);
+    const linhas = todosTec
       .filter(p => !q || semAcento(p.nome + ' ' + p.supervisor).includes(q))
-      .sort((a, b) => b.media - a.media || b.concluidas - a.concluidas);
+      .filter(bateProd)
+      .sort(fp ? (a, b) => a.media - b.media || a.concluidas - b.concluidas : (a, b) => b.media - a.media || b.concluidas - a.concluidas);
 
-    if(contagem) contagem.textContent = linhas.length + ' técnico' + (linhas.length === 1 ? '' : 's');
+    if(contagem) contagem.textContent = linhas.length + ' técnico' + (linhas.length === 1 ? '' : 's') +
+      ` · média geral ${fmt1(mediaGeral)}/dia · ${todosTec.filter(ehRuim).length} abaixo de ${String(PROD_RUIM_MEDIA).replace('.', ',')}/dia`;
 
     if(!linhas.length){
       tabela.innerHTML = `<tbody><tr><td style="text-align:center; color:${COR.muted};">Nenhum lançamento no período para esse filtro.</td></tr></tbody>`;
@@ -1560,7 +1580,7 @@
 
     const cab = '<thead><tr><th>Técnico</th><th>Supervisor</th>' +
       r.dias.map(d => `<th class="num" style="white-space:nowrap;${fimDeSemana(d) ? ' opacity:.6;' : ''}">${fmtDiaCurto(d)}<br><span style="font-weight:400;">${DIAS_SEMANA[diaSemana(d)]}</span></th>`).join('') +
-      '<th class="num">Total</th><th class="num">Dias</th><th class="num">Média/dia</th></tr></thead>';
+      '<th class="num">Total</th><th class="num">Dias</th><th class="num">Média/dia</th><th class="num" title="dias com lançamento em que concluiu 0 ou 1 atividade">Dias 0 ou 1</th></tr></thead>';
 
     const corpo = linhas.map(p => {
       const celulas = r.dias.map(d => {
@@ -1576,7 +1596,8 @@
         ${celulas}
         <td class="num">${p.concluidas}</td>
         <td class="num">${p.diasLanc}</td>
-        <td class="num">${fmt1(p.media)}</td>
+        <td class="num"><span class="pill ${ehRuim(p) ? 'bad' : p.media < mediaGeral ? 'warn' : 'good'}">${fmt1(p.media)}</span></td>
+        <td class="num" style="${diasFracos(p) ? `color:${COR.warn} !important; font-weight:700;` : `color:${COR.muted};`}">${diasFracos(p) || '—'}</td>
       </tr>`;
     }).join('');
 
