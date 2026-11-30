@@ -145,8 +145,15 @@
     return out;
   }
 
-  // D-1: ontem, se o mês é o atual; último dia, se o mês já passou
+  // ALTERADO (30/11/2026): no ÚLTIMO DIA do mês o painel passa a contar também o que foi executado HOJE
+  // (D-0). Senão o que fecha no último dia só entraria "amanhã", que já é o mês seguinte.
+  function ultimoDiaDoMes(mes) {
+    const hoje = new Date(), amanha = new Date(); amanha.setDate(hoje.getDate() + 1);
+    return iso(hoje).slice(0, 7) === mes && amanha.getMonth() !== hoje.getMonth();
+  }
+  // D-1: ontem, se o mês é o atual; último dia, se o mês já passou; HOJE, se hoje é o último dia do mês
   function dataReferencia(mes) {
+    if (ultimoDiaDoMes(mes)) return iso(new Date());
     const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
     const refMes = iso(ontem).slice(0, 7);
     if (refMes > mes) { const [a, m] = mes.split('-').map(Number); return iso(new Date(a, m, 0)); }
@@ -230,6 +237,7 @@
           ${mesesOrdenados.map(k => `<option value="${k}"${k === dados.mes ? ' selected' : ''}>${nomeMes(k)}${k === mesBase ? ' (atual)' : ''}</option>`).join('')}
         </select>
         <span class="pv-trava ${fechado ? 'fechado' : 'aberto'}">${fechado ? '🔒 Mês fechado — dados travados' : '● Mês atual — atualizando'}</span>
+        ${!fechado && ultimoDiaDoMes(dados.mes) ? '<span class="pv-trava aberto" style="background:rgba(217,119,6,.14);color:#b45309;" title="Hoje é o último dia do mês: o painel já conta as preventivas executadas hoje (D-0), para fechar o mês">📅 Último dia do mês — já conta o executado hoje</span>' : ''}
         <span class="mono" style="font-size:11px;color:var(--muted,#6b7590);margin-left:auto;">
           ${fechado ? 'última atualização' : 'atualizado em'} ${esc(dados.gerado_em || '')}</span>
       </div>
@@ -346,7 +354,7 @@
       <div class="kpi"><div class="label">📋 Planejado no Mês</div>
         <div class="value">${fmt(planejado)}</div>
         <div class="delta" style="color:${COR.muted}">${duMes} dias úteis no mês</div></div>
-      <div class="kpi"><div class="label">✅ Realizado / Meta D-1</div>
+      <div class="kpi"><div class="label">✅ Realizado / Meta ${ultimoDiaDoMes(dados.mes) ? 'do mês (com hoje)' : 'D-1'}</div>
         <div style="display:grid;grid-template-columns:auto auto auto;justify-content:start;column-gap:14px;align-items:baseline;">
           <div class="value" title="Executadas até ontem (D-1)${realHoje ? ' · + ' + fmt(realHoje) + ' fechadas hoje (entram amanhã)' : ''}${realSemData ? ' · ' + fmt(realSemData) + ' executadas sem Data Fim (não entram)' : ''}"><span style="color:${COR.good}">${fmt(realD1)}</span></div>
           <div class="value"><span class="pv-sep">|</span></div>
