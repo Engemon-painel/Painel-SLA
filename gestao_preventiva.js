@@ -34,6 +34,9 @@
    ALTERADO (25/11/2026): Meta D-1 (e o Saldo da Aderência) arredondada por Tipo
    de Preventiva e somada — o saldo do total agora bate com a soma dos saldos
    de cada tipo.
+
+   ALTERADO (01/12/2026): NOVEMBRO TRAVADO — fixo no HISTORICO_MENSAL (1.360 / 1.350)
+   e as preventivas de novembro congeladas no preventiva_historico.json (base de 01/12 09:26).
    ========================================================================= */
 (function () {
   const ARQUIVO_JSON = 'dados_preventiva.json';
@@ -82,7 +85,10 @@
     // fixo: true = número oficial de fechamento; vale mesmo que o mês exista na base
     { mes: '2026-09', programadas: 1392, executadas: 1288, fixo: true },
     // ALTERADO (03/11/2026): fechamento de outubro (base de 03/11 08:02): 1.448 programadas, 1.445 executadas (99,8%)
-    { mes: '2026-10', programadas: 1448, executadas: 1445, fixo: true }
+    { mes: '2026-10', programadas: 1448, executadas: 1445, fixo: true },
+    // ALTERADO (01/12/2026): fechamento de novembro TRAVADO (base de 01/12 09:26): 1.360 programadas, 1.350 executadas (99,3%)
+    // (1 executada com Data Fim em 01/12 não entra em novembro)
+    { mes: '2026-11', programadas: 1360, executadas: 1350, fixo: true }
   ];
 
   // ---- EQUIPES MOP · MÓVEL (aba "Capacidade MOP Móvel") — edite aqui ----
