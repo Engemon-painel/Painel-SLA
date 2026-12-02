@@ -37,6 +37,9 @@
 
    ALTERADO (01/12/2026): NOVEMBRO TRAVADO — fixo no HISTORICO_MENSAL (1.360 / 1.350)
    e as preventivas de novembro congeladas no preventiva_historico.json (base de 01/12 09:26).
+
+   ALTERADO (02/12/2026): NOVEMBRO 100% EXECUTADO — 1.360 / 1.360 no HISTORICO_MENSAL e
+   no preventiva_historico.json (as 10 WOs que estavam pendentes/abertas foram marcadas executadas em 30/11).
    ========================================================================= */
 (function () {
   const ARQUIVO_JSON = 'dados_preventiva.json';
@@ -87,7 +90,7 @@
     { mes: '2026-10', programadas: 1338, executadas: 1274, fixo: true },   // ALTERADO (02/12/2026): fechamento de outubro 1.338 / 1.274 = 95,22%
     // ALTERADO (01/12/2026): fechamento de novembro TRAVADO (base de 01/12 09:26): 1.360 programadas, 1.350 executadas (99,3%)
     // (1 executada com Data Fim em 01/12 não entra em novembro)
-    { mes: '2026-11', programadas: 1360, executadas: 1350, fixo: true }
+    { mes: '2026-11', programadas: 1360, executadas: 1360, fixo: true }   // ALTERADO (02/12/2026): novembro 100% executado
   ];
 
   // ---- EQUIPES MOP · MÓVEL (aba "Capacidade MOP Móvel") — edite aqui ----
