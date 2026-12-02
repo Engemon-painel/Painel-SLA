@@ -1329,7 +1329,17 @@
     const plugins = typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [];
 
     const wrap = document.getElementById('toaSupChartWrap');
-    if(wrap) wrap.style.height = Math.max(240, r.supervisores.length * 34 + 40) + 'px';
+    // ALTERADO (02/12/2026): gráfico menos esticado (largura máxima e barras mais finas)
+    if(wrap){ wrap.style.height = Math.max(200, r.supervisores.length * 28 + 40) + 'px'; wrap.style.maxWidth = '720px'; }
+    // ALTERADO (02/12/2026): azul em degradê — maior média = azul escuro, vai clareando conforme diminui
+    const medias = r.supervisores.map(s => s.media);
+    const mx = medias.length ? Math.max(...medias) : 0, mn = medias.length ? Math.min(...medias) : 0;
+    const azul = v => {
+      const t = mx > mn ? (v - mn) / (mx - mn) : 1;                       // 1 = maior, 0 = menor
+      const c1 = [30, 58, 138], c0 = [147, 197, 253];                       // #1e3a8a → #93c5fd
+      const c = c0.map((x, i) => Math.round(x + (c1[i] - x) * t));
+      return 'rgb(' + c.join(',') + ')';
+    };
     if(chartSup) chartSup.destroy();
     chartSup = new Chart(document.getElementById('toaSupChart'), {
       type: 'bar',
@@ -1338,7 +1348,7 @@
         datasets: [{
           label: 'Concluídas por técnico/dia',
           data: r.supervisores.map(s => Number(s.media.toFixed(2))),
-          backgroundColor: 'rgba(14,124,134,.80)', borderRadius: 4,
+          backgroundColor: r.supervisores.map(s => azul(s.media)), borderRadius: 4, maxBarThickness: 20,
           datalabels: { color:'#000000', anchor:'end', align:'right', font:{ size:10, family:'JetBrains Mono', weight:'700' }, formatter: v => fmt1(v) }
         }]
       },
