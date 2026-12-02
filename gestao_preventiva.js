@@ -84,8 +84,7 @@
     { mes: '2026-08', programadas: 1267, executadas: 1216 },
     // fixo: true = número oficial de fechamento; vale mesmo que o mês exista na base
     { mes: '2026-09', programadas: 1392, executadas: 1288, fixo: true },
-    // ALTERADO (03/11/2026): fechamento de outubro (base de 03/11 08:02): 1.448 programadas, 1.445 executadas (99,8%)
-    { mes: '2026-10', programadas: 1448, executadas: 1445, fixo: true },
+    { mes: '2026-10', programadas: 1338, executadas: 1274, fixo: true },   // ALTERADO (02/12/2026): fechamento de outubro 1.338 / 1.274 = 95,22%
     // ALTERADO (01/12/2026): fechamento de novembro TRAVADO (base de 01/12 09:26): 1.360 programadas, 1.350 executadas (99,3%)
     // (1 executada com Data Fim em 01/12 não entra em novembro)
     { mes: '2026-11', programadas: 1360, executadas: 1350, fixo: true }
