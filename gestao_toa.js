@@ -16,8 +16,6 @@
 
   const COR = { good:'#059669', warn:'#d97706', bad:'#dc2626', accent:'#0e7c86', muted:'#6b7590', line:'#e1e5f0', text:'#1b2440' };
   const META_ADERENCIA = 0.90;              // meta de aderência (90%) — ajuste aqui
-  // NOVO (30/11/2026): produtividade ruim = média de concluídas por dia (com lançamento) ABAIXO deste número — ajuste aqui
-  const PROD_RUIM_MEDIA = 2;
   const RECARREGAR_A_CADA_MS = 5 * 60 * 1000;
   const DIAS_SEMANA = ['dom','seg','ter','qua','qui','sex','sáb'];
   const PALAVRAS_IGNORADAS = ['de','da','do','das','dos','e'];
@@ -229,6 +227,13 @@
     const hoje = hojeIsoToa();
     return q === 'd0' ? hoje : somarDias(hoje, -1);
   }
+  // ALTERADO (02/12/2026): fim do PERÍODO = ontem, mas nunca depois do último dia que tem na base do TOA.
+  // Ex.: dia 02/12 com a base indo só até 29/11 → abre o período 01/11 a 29/11 (o mês que tem dados), não 01/12 a 01/12 vazio.
+  function fimPeriodoPadrao(){
+    const d1 = diaPadrao('d1');
+    const mx = (TOA.length || PRES.length) ? maiorData() : '';
+    return mx && mx < d1 ? mx : d1;
+  }
 
   function mostrarAba(){
     ['d1', 'd0'].forEach(a => {
@@ -298,6 +303,7 @@
             <input type="date" id="toaFim" class="mono" style="${ESTILO_SELECT}">
             <div class="chip" data-toa-atalho="7">7 dias</div>
             <div class="chip" data-toa-atalho="mes">Mês</div>
+            <div class="chip" data-toa-atalho="mesant">Mês anterior</div>
             <label class="mono" style="font-size:12px; color:var(--text); display:flex; align-items:center; gap:6px; margin-left:8px; cursor:pointer;">
               <input type="checkbox" id="toaIgnorarFds" checked> Ignorar sábado e domingo na aderência
             </label>
@@ -366,9 +372,8 @@
               <!-- NOVO (30/11/2026): filtro de produtividade ruim -->
               <select id="toaProdF" class="mono" style="${ESTILO_SELECT}" title="Filtra os técnicos com produtividade ruim">
                 <option value="">Produtividade: todos</option>
-                <option value="ruim">🔴 Ruim: média abaixo de ${String(PROD_RUIM_MEDIA).replace('.', ',')}/dia</option>
-                <option value="abaixo">🟠 Abaixo da média geral da equipe</option>
-                <option value="ocioso">🟡 Com dias de 0 ou 1 atividade</option>
+                <option value="abaixo">🔴 Abaixo da média</option>
+                <option value="media">🟢 Na média ou acima</option>
               </select>
               <span id="toaContagem" class="mono" style="font-size:11px; color:var(--muted); margin-left:auto;"></span>
             </div>
@@ -426,10 +431,16 @@
     });
     pg.querySelectorAll('[data-toa-atalho]').forEach(ch => {
       ch.addEventListener('click', () => {
-        const fim = diaPadrao('d1');
+        let fim = fimPeriodoPadrao();
         if(!fim) return;
-        estado.fim = fim;
-        estado.inicio = ch.dataset.toaAtalho === 'mes' ? fim.slice(0, 8) + '01' : somarDias(fim, -6);
+        if(ch.dataset.toaAtalho === 'mesant'){   // NOVO (02/12/2026): mês anterior inteiro
+          const ini = somarDias(hojeIsoToa().slice(0, 8) + '01', -1).slice(0, 8) + '01';
+          const ult = somarDias(hojeIsoToa().slice(0, 8) + '01', -1);
+          estado.inicio = ini; estado.fim = ult;
+        } else {
+          estado.fim = fim;
+          estado.inicio = ch.dataset.toaAtalho === 'mes' ? fim.slice(0, 8) + '01' : somarDias(fim, -6);
+        }
         render();
       });
     });
@@ -778,7 +789,7 @@
           // ALTERADO (06/11/2026): abre no MÊS ATUAL (dia 01 até ontem). A produtividade (base de atividades)
           // tem o mês todo; a presença (robô) só existe a partir do dia em que o robô começou — os dias antes
           // disso ficam fora das contas de presença/aderência do logado (não contam como "não logou").
-          estado.fim = diaPadrao('d1');
+          estado.fim = fimPeriodoPadrao();
           estado.inicio = estado.fim.slice(0, 8) + '01';
         }
       })
@@ -973,7 +984,7 @@
     }
 
     const min = menorData(), max = maiorData();
-    if(!estado.fim) estado.fim = diaPadrao('d1');
+    if(!estado.fim) estado.fim = fimPeriodoPadrao();
     if(!estado.inicio) estado.inicio = estado.fim.slice(0, 8) + '01';   // padrão: mês atual
     if(estado.inicio > estado.fim){ const x = estado.inicio; estado.inicio = estado.fim; estado.fim = x; }
     info.style.color = '';
@@ -1559,16 +1570,17 @@
     const somaConc = todosTec.reduce((s, p) => s + p.concluidas, 0), somaDias = todosTec.reduce((s, p) => s + p.diasLanc, 0);
     const mediaGeral = somaDias ? somaConc / somaDias : 0;
     const diasFracos = p => Object.values(p.dias).filter(v => v && v.total > 0 && v.concluidas <= 1).length;
-    const ehRuim = p => p.diasLanc > 0 && p.media < PROD_RUIM_MEDIA;
     const fp = estado.prodF || '';
-    const bateProd = p => !fp || (fp === 'ruim' ? ehRuim(p) : fp === 'abaixo' ? p.diasLanc > 0 && p.media < mediaGeral : diasFracos(p) > 0);
+    // ALTERADO (30/11/2026): só dois grupos — abaixo da média geral da equipe / na média ou acima
+    const abaixo = p => p.diasLanc > 0 && p.media < mediaGeral - 1e-9;
+    const bateProd = p => !fp || (fp === 'abaixo' ? abaixo(p) : !abaixo(p));
     const linhas = todosTec
       .filter(p => !q || semAcento(p.nome + ' ' + p.supervisor).includes(q))
       .filter(bateProd)
-      .sort(fp ? (a, b) => a.media - b.media || a.concluidas - b.concluidas : (a, b) => b.media - a.media || b.concluidas - a.concluidas);
+      .sort(fp === 'abaixo' ? (a, b) => a.media - b.media || a.concluidas - b.concluidas : (a, b) => b.media - a.media || b.concluidas - a.concluidas);
 
     if(contagem) contagem.textContent = linhas.length + ' técnico' + (linhas.length === 1 ? '' : 's') +
-      ` · média geral ${fmt1(mediaGeral)}/dia · ${todosTec.filter(ehRuim).length} abaixo de ${String(PROD_RUIM_MEDIA).replace('.', ',')}/dia`;
+      ` · média da equipe ${fmt1(mediaGeral)}/dia · ${todosTec.filter(abaixo).length} abaixo · ${todosTec.filter(p => !abaixo(p)).length} na média ou acima`;
 
     if(!linhas.length){
       tabela.innerHTML = `<tbody><tr><td style="text-align:center; color:${COR.muted};">Nenhum lançamento no período para esse filtro.</td></tr></tbody>`;
@@ -1596,7 +1608,7 @@
         ${celulas}
         <td class="num">${p.concluidas}</td>
         <td class="num">${p.diasLanc}</td>
-        <td class="num"><span class="pill ${ehRuim(p) ? 'bad' : p.media < mediaGeral ? 'warn' : 'good'}">${fmt1(p.media)}</span></td>
+        <td class="num"><span class="pill ${abaixo(p) ? 'bad' : 'good'}">${fmt1(p.media)}</span></td>
         <td class="num" style="${diasFracos(p) ? `color:${COR.warn} !important; font-weight:700;` : `color:${COR.muted};`}">${diasFracos(p) || '—'}</td>
       </tr>`;
     }).join('');
