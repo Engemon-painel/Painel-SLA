@@ -45,6 +45,7 @@
     'c2473941adddc037ac0b0ddcae8ca5f25c9360f47bc0e400d25ec3958fe3851f': '15c8c0a0259cff6f2550ce3b84209a0a2cbf5cbe6438b0466a22396dc16fa424',   // marcelo.remorino
     'eb41fe94f57b4d36765a4dc46d5e8ad8d6e870ded1829e57ca25c9b82f102566': '8cfbbcadebf7a8d61b5e93fe8c72cac55a5db20af1688293ff56ba83978d8e7a',   // fabio.penninck
     '918d6e290dfbbdbaa326a4dd710f8c294cbbf196cc4293088a7adc380292fd4d': '0a774f394b2695196064ce3292287c313a4beb96aa20bd7ec8ea0a823884a4d6',   // jean.oliveira
+    '3dff734ac531fb04482144de9ad0bfe588f524b7eb6c13859bf9c26b37eeb690': '21e93b3ff067854647f8ea8cc989d5648dc4406c21a786d56dae18da1e8a5c9e',   // veronica.duarte
   };
 
   const PAGINA = 'pagina-bancohoras';
