@@ -391,6 +391,12 @@
 //        (INC000006222764 e INC000006222630) e entra o INC000006223688 (SMSNE40),
 //        que conta em novembro como Indisponibilidade.
 //
+// 53. NOVO (08/12/2026): INCIDENTES_DEZEMBRO — 7 incidentes contam em
+//     DEZEMBRO/2026 como Indisponibilidade (data antes de 01/12 vira 01/12,
+//     mantendo a hora). 6 deles (CLEAR 30/11, RESOLVED 01/12) saíram da
+//     exclusão da regra 51: INC000006884956, 6882561, 6882560, 6880858,
+//     6880544, 6879773; e INC000006921252.
+//
 function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: string, bancoHorasJson: string, turnoverJson: string): string {
   const NOME_ABA = "Historico";
   const AREAS_VALIDAS = ["SPC1", "SPC2", "SPC3", "SPC4"];
@@ -431,13 +437,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     "INC000006836266", // SMFAT08
     "INC000006873148", // SMBGP10
     "INC000006873682", // SMSBL16
-    "INC000006879773", // SMMAR01
-    "INC000006880544", // SMMCZ19
-    "INC000006880858", // SMMCZ19
-    "INC000006882560", // SMEMB11
-    "INC000006882561", // SMAIA47
-    "INC000006882564", // SMPINIU
-    "INC000006884956"  // SMMCZ81
+    "INC000006882564"  // SMPINIU
   ];
 
   const INCIDENTES_AGOSTO: string[] = [
@@ -553,11 +553,30 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     return new Date(2026, 10, 1, d.getHours(), d.getMinutes(), d.getSeconds());
   }
 
+  // NOVO (item 53 – 08/12/2026): incidentes que contam em DEZEMBRO/2026 (Indisponibilidade).
+  const INCIDENTES_DEZEMBRO: string[] = [
+    "INC000006921252",
+    "INC000006884956",
+    "INC000006882561",
+    "INC000006882560",
+    "INC000006880858",
+    "INC000006880544",
+    "INC000006879773"
+  ];
+  const incidentesDezembro = new Set(INCIDENTES_DEZEMBRO.map(inc => normaliza(inc)));
+  const INICIO_DEZEMBRO = new Date(2026, 11, 1);
+  function ajustarParaDezembro(d: Date): Date {
+    if (d.getTime() >= INICIO_DEZEMBRO.getTime()) {
+      return d;
+    }
+    return new Date(2026, 11, 1, d.getHours(), d.getMinutes(), d.getSeconds());
+  }
+
   // NOVO (item 46): Tipo considerado pelo script. Os incidentes de
   // INCIDENTES_OUTUBRO contam como "Indisponibilidade" mesmo com "Outros" na base.
   function tipoEfetivo(tipoBase: unknown, incidente: unknown, linha?: number): string {
     const incN = normaliza(String(incidente ?? "").trim());
-    if (incidentesOutubro.has(incN) || incidentesNovembro.has(incN)) {   // item 46 + item 49
+    if (incidentesOutubro.has(incN) || incidentesNovembro.has(incN) || incidentesDezembro.has(incN)) {   // item 46 + item 49 + item 53
       return "Indisponibilidade";
     }
     if (linha !== undefined && alarmeViradaDeMes(linha)) {   // NOVO (item 50)
@@ -1728,6 +1747,9 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
         if (incidentesNovembro.has(chaveNormalizada)) {
           dRef = ajustarParaNovembro(dRef); // NOVO (item 49)
         }
+        if (incidentesDezembro.has(chaveNormalizada)) {
+          dRef = ajustarParaDezembro(dRef); // NOVO (item 53)
+        }
         mesOrd = dRef.getFullYear() + "-" + pad2(dRef.getMonth() + 1);
       }
       fcaTipoDivergente.push({
@@ -1794,6 +1816,10 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     // NOVO (item 49): incidentes que contam em novembro/2026.
     if (incidentesNovembro.has(incidenteNormalizado)) {
       dataRef = ajustarParaNovembro(dataRef);
+    }
+    // NOVO (item 53): incidentes que contam em dezembro/2026.
+    if (incidentesDezembro.has(incidenteNormalizado)) {
+      dataRef = ajustarParaDezembro(dataRef);
     }
 
     let eser4h = String(colEser4h[r] || "").trim();
@@ -1999,6 +2025,9 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     }
     if (incidentesNovembro.has(incidenteNormalizadoManual)) {
       dataRefManual = ajustarParaNovembro(dataRefManual); // NOVO (item 49)
+    }
+    if (incidentesDezembro.has(incidenteNormalizadoManual)) {
+      dataRefManual = ajustarParaDezembro(dataRefManual); // NOVO (item 53)
     }
     const mesOrdManual = dataRefManual.getFullYear() + "-" + pad2(dataRefManual.getMonth() + 1);
 
@@ -2418,6 +2447,9 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     }
     if (incidentesNovembro.has(incBase)) {
       dataBase = ajustarParaNovembro(dataBase); // NOVO (item 49): contam em Novembro
+    }
+    if (incidentesDezembro.has(incBase)) {
+      dataBase = ajustarParaDezembro(dataBase); // NOVO (item 53): contam em Dezembro
     }
     const ordBase = dataBase.getFullYear() + "-" + pad2(dataBase.getMonth() + 1);
     if (!sitesBasePorMes[ordBase]) {
