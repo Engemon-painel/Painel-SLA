@@ -397,7 +397,7 @@
 //     exclusão da regra 51: INC000006884956, 6882561, 6882560, 6880858,
 //     6880544, 6879773; e INC000006921252.
 //
-// 54. NOVO (08/12/2026): INC000006952562 e INC000006952900 (SMCER12, SPC2,
+// 54. NOVO (08/12/2026): INC000006880858 e INC000006880544 (SMMCZ19, SPC3,
 //     dezembro) contam como DENTRO no ESER 4h (INCIDENTES_FORCAR_DENTRO),
 //     igual à lista oficial de fora de dezembro (56).
 //
@@ -520,9 +520,9 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     "INC000006009954",
     "INC000006009949",
     "INC000006009864",
-    // NOVO (item 54 – 08/12/2026): SMCER12, dezembro – Dentro conforme lista oficial
-    "INC000006952562",
-    "INC000006952900"
+    // NOVO (item 54 – 08/12/2026): SMMCZ19, dezembro – Dentro conforme lista oficial
+    "INC000006880858",
+    "INC000006880544"
   ];
 
   const INCIDENTES_FORCAR_DENTRO_6H: string[] = [
