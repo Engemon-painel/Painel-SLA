@@ -374,6 +374,23 @@
 //     "concluidas". Cada item ganha "status": contagem por Status do TOA
 //     (ex.: { "Concluída": 3, "Pendente": 1 }), sem as refeições.
 
+// 50. NOVO (07/12/2026): incidente com FILTROCLASSIFICAÇÕES1 = "ALARMES SITE
+//     INDISPONIVEL" e GENERIC_CATEGORIZATION_TIER_1 = "-" (ou vazio),
+//     "ENERGIA CONCESSIONÁRIA", "INFRAESTRUTURA" ou "INFRAESTRUTURA CLARO"
+//     (qualquer grafia: maiúscula/minúscula, com ou sem acento), que ABRIU num mês (SUBMIT_DATE) e foi LIMPO no mês
+//     seguinte (CLEAR_DATE; se vazia, RESOLVED_DATE), conta como
+//     "Indisponibilidade" — mesmo que a coluna "Tipo" traga "Outros" — e entra
+//     no mês da CLEAR_DATE (ex.: SUBMIT em novembro e CLEAR em dezembro ->
+//     conta em DEZEMBRO). Vale para mensal, diário, semanal, FCA e sitesBase.
+//     Se a coluna FILTROCLASSIFICAÇÕES1 não existir na aba, a regra não faz nada.
+//
+// 51. NOVO (07/12/2026): novembro/2026 igual à LISTA OFICIAL (1.636):
+//     a) 16 incidentes fora da lista entram em EXCLUIR_INCIDENTES
+//        (INC000006223294, CLEAR 31/10, e 15 de Energia Concessionária de 26 a 30/11);
+//     b) INCIDENTES_NOVEMBRO: saem os 2 de vandalismo do SMFAT13
+//        (INC000006222764 e INC000006222630) e entra o INC000006223688 (SMSNE40),
+//        que conta em novembro como Indisponibilidade.
+//
 function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: string, bancoHorasJson: string, turnoverJson: string): string {
   const NOME_ABA = "Historico";
   const AREAS_VALIDAS = ["SPC1", "SPC2", "SPC3", "SPC4"];
@@ -403,7 +420,24 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     // INC000005851753, INC000005849357, INC000005849825, INC000005849794).
     // NOVO (item 40): removidos de todos os indicadores.
     "INC000005948061",
-    "INC000005948123"
+    "INC000005948123",
+    // NOVO (item 51 – 07/12/2026): fora da lista oficial de novembro/2026
+    "INC000006223294", // SMIPI59 – CLEAR 31/10 23:38 (estava forçado em novembro)
+    "INC000006740823", // SMMRB31
+    "INC000006744565", // SMFRV09
+    "INC000006765922", // SMPIR02
+    "INC000006794300", // SMSMT54
+    "INC000006797923", // SMMRB15
+    "INC000006836266", // SMFAT08
+    "INC000006873148", // SMBGP10
+    "INC000006873682", // SMSBL16
+    "INC000006879773", // SMMAR01
+    "INC000006880544", // SMMCZ19
+    "INC000006880858", // SMMCZ19
+    "INC000006882560", // SMEMB11
+    "INC000006882561", // SMAIA47
+    "INC000006882564", // SMPINIU
+    "INC000006884956"  // SMMCZ81
   ];
 
   const INCIDENTES_AGOSTO: string[] = [
@@ -435,8 +469,8 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     "INC000006222762",
     "INC000006223294",
     "INC000006223396",
-    "INC000006222764",
-    "INC000006222630"
+    // ALTERADO (07/12/2026): retirados INC000006222764 e INC000006222630 (vandalismo, fora da lista oficial)
+    "INC000006223688"  // NOVO (07/12/2026): SMSNE40 – está na lista oficial de novembro (Tipo "Outros" na base)
   ];
 
   const MTTR_MANUAL_POR_INCIDENTE: { [incidente: string]: number } = {
@@ -521,12 +555,36 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
 
   // NOVO (item 46): Tipo considerado pelo script. Os incidentes de
   // INCIDENTES_OUTUBRO contam como "Indisponibilidade" mesmo com "Outros" na base.
-  function tipoEfetivo(tipoBase: unknown, incidente: unknown): string {
+  function tipoEfetivo(tipoBase: unknown, incidente: unknown, linha?: number): string {
     const incN = normaliza(String(incidente ?? "").trim());
     if (incidentesOutubro.has(incN) || incidentesNovembro.has(incN)) {   // item 46 + item 49
       return "Indisponibilidade";
     }
+    if (linha !== undefined && alarmeViradaDeMes(linha)) {   // NOVO (item 50)
+      return "Indisponibilidade";
+    }
     return String(tipoBase || "").trim();
+  }
+
+  // NOVO (item 50): ALARMES SITE INDISPONIVEL + Tier 1 "-"/Indisponibilidade,
+  // aberto num mês e limpo no mês seguinte (ou depois).
+  function alarmeViradaDeMes(linha: number): boolean {
+    if (idxFiltroClass === undefined) return false;
+    if (normaliza(colFiltroClass[linha]) !== "alarmes site indisponivel") return false;
+    // Tier 1 aceitos (sem acento/maiúscula): "-", vazio, ENERGIA CONCESSIONÁRIA,
+    // INFRAESTRUTURA e INFRAESTRUTURA CLARO (qualquer grafia)
+    const t1 = normaliza(colGenericTier1[linha]);
+    const t1Ok = t1 === "" || t1 === "-" || t1.indexOf("energia concessionaria") === 0 || t1.indexOf("infraestrutura") === 0;
+    if (!t1Ok) return false;
+    const sub = colSubmit[linha];
+    let fim: unknown = colClear[linha];
+    if (!(typeof fim === "number" && fim > 0)) fim = colResolved[linha];
+    if (!(typeof sub === "number" && sub > 0) || !(typeof fim === "number" && fim > 0)) return false;
+    const dS = serialToDate(sub as number);
+    const dF = serialToDate(fim as number);
+    const mS = dS.getFullYear() * 12 + dS.getMonth();
+    const mF = dF.getFullYear() * 12 + dF.getMonth();
+    return mF > mS;
   }
 
   const areaForcadaPorIncidente: { [incidenteNormalizado: string]: string } = {};
@@ -596,6 +654,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
   const idxSubmit = getIdx("SUBMIT_DATE");
 
   const idxGenericTier1 = getIdx("GENERIC_CATEGORIZATION_TIER_1"); // NOVO (11/11/2026) – Acompanhamento de Alarmes
+  const idxFiltroClass = getIdx("FILTROCLASSIFICAÇÕES1") ?? getIdx("FILTROCLASSIFICACOES1"); // NOVO (item 50)
   const idxGenericTier2 = getIdx("GENERIC_CATEGORIZATION_TIER_2");
   const idxGenericTier3 = getIdx("GENERIC_CATEGORIZATION_TIER_3");
   const idxResolucao = getIdx("RESOLUTION_CATEGORY_TIER_1");
@@ -1252,6 +1311,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
   const colSubmit = getColuna(idxSubmit);
 
   const colGenericTier1 = getColuna(idxGenericTier1); // NOVO (11/11/2026)
+  const colFiltroClass = getColuna(idxFiltroClass); // NOVO (item 50)
   const colGenericTier2 = getColuna(idxGenericTier2);
   const colGenericTier3 = getColuna(idxGenericTier3);
   const colResolucao = getColuna(idxResolucao);
@@ -1608,7 +1668,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
       clear: (typeof colClear[r] === "number" && (colClear[r] as number) > 0) ? (colClear[r] as number) : null,
       resolved: (typeof colResolved[r] === "number" && (colResolved[r] as number) > 0) ? (colResolved[r] as number) : null,
       reported: (typeof colReported[r] === "number" && (colReported[r] as number) > 0) ? (colReported[r] as number) : null,
-      tipo: tipoEfetivo(colTipo[r], incNumBruto), // ALTERADO (item 46)
+      tipo: tipoEfetivo(colTipo[r], incNumBruto, r), // ALTERADO (item 46 / item 50)
       tipoBase: String(colTipo[r] || "").trim(), // NOVO (13/11/2026)
       area: String(colArea[r] || "").trim(),
       supervisor: String(colSupervisor[r] || "").trim(),
@@ -1688,7 +1748,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
   for (let r = 0; r < rowCount - 1; r++) {
     let area = String(colArea[r] || "").trim();
     const incidenteNum = String(colIncidente[r] || "").trim();
-    const tipo = tipoEfetivo(colTipo[r], incidenteNum); // ALTERADO (item 46)
+    const tipo = tipoEfetivo(colTipo[r], incidenteNum, r); // ALTERADO (item 46 / item 50)
     const incidenteNormalizado = normaliza(incidenteNum);
 
     if (areaForcadaPorIncidente[incidenteNormalizado] !== undefined) {
@@ -2325,7 +2385,7 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
   const sitesBasePorMes: { [ord: string]: { [site: string]: number } } = {};
   const sitesBaseSemData: { [site: string]: number } = {};
   for (let r = 0; r < rowCount - 1; r++) {
-    if (tipoEfetivo(colTipo[r], colIncidente[r]) !== "Indisponibilidade") { // ALTERADO (item 46)
+    if (tipoEfetivo(colTipo[r], colIncidente[r], r) !== "Indisponibilidade") { // ALTERADO (item 46 / item 50)
       continue;
     }
     const siteBase = String(colSite[r] || "").trim();
@@ -2540,7 +2600,6 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     combustivel: string;
     tipo: string;
     operacao: string;
-    gestor: string;
     valorCombustivel: number | null;
     valor: number | string;
   }
@@ -2590,10 +2649,6 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     const idxCombustivel = getIdxFrota("Combustivel");
     const idxTipoFrota = getIdxFrota("Tipo");
     const idxOperacao = getIdxFrota("Operação");
-    // NOVO (18/11/2026): planilha da frota consolidada (vários contratos) tem "Gestor operação"
-    let idxGestor = getIdxFrota("Gestor operação");
-    if (idxGestor === undefined) idxGestor = getIdxFrota("Gestor da operação");
-    if (idxGestor === undefined) idxGestor = getIdxFrota("Gestor");
     const idxValor = getIdxFrota("Valor da locação ou valor de compra (se próprio)");
 
     function getColunaFrota(idx: number | undefined): (string | number)[] {
@@ -2611,7 +2666,6 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     const colCombustivel = getColunaFrota(idxCombustivel);
     const colTipoFrota = getColunaFrota(idxTipoFrota);
     const colOperacao = getColunaFrota(idxOperacao);
-    const colGestor = getColunaFrota(idxGestor);
     const colValor = getColunaFrota(idxValor);
 
     for (let r = 0; r < rowCountFrota - 1; r++) {
@@ -2640,7 +2694,6 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
         combustivel: combustivelVal,
         tipo: tipoVal,
         operacao: operacaoVal,
-        gestor: String(colGestor[r] || "").trim(),
         valorCombustivel: rateioPorPlaca[normaliza(placaVal)] !== undefined ? rateioPorPlaca[normaliza(placaVal)] : null,
         valor: valorVal
       });
@@ -3052,7 +3105,6 @@ function main(workbook: ExcelScript.Workbook, fcaJson: string, rateioJson: strin
     debugToaPresenca: PRES_TOA.debug, // diagnóstico mostrado no painel
     avaliacoesExperiencia: lerAvaliacoesExperiencia(workbook), // NOVO – avaliação 30/60/90 dias (aba AVALIACAO_EXPERIENCIA)
     entrevistasDesligamento: lerAvaliacoesExperiencia(workbook, "SAIDA_TECNICO"), // NOVO – saída do técnico (aba SAIDA_TECNICO)
-    feriasProgramadas: lerAvaliacoesExperiencia(workbook, "FERIAS_PROGRAMADAS"), // NOVO (17/11/2026) – férias programadas pelo supervisor (aba FERIAS_PROGRAMADAS)
     atualizado_em: atualizadoEm,
     dadosAte: dadosAte,
     semanaFonte: semanaFonte,
