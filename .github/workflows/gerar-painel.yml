@@ -90,4 +90,4 @@ jobs:
         if: steps.gerar.outputs.status != '0'
         run: |
           echo "Alguma planilha não foi publicada. Veja o RESULTADO no passo 'Gerar os JSONs'."
-          exit 1S
+          exit 1
