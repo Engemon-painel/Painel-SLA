@@ -7,7 +7,7 @@
 // 2. Os 3 incidentes da lista INCIDENTES_AGOSTO serão considerados
 //    como pertencentes a AGOSTO, mesmo que a CLEAR_DATE seja de JULHO.
 //
-// 3. A CLEAR_DATE original NÃO é alterada.
+// 3. A CLEAR_DATE original NÃO é alterada.sssss
 //    Apenas o mês/data de referência dos indicadores é ajustado.
 //
 // 4. Fato, Causa e Ação vêm do FCA.xlsx através do fcaJson.

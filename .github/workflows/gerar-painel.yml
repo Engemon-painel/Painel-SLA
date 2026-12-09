@@ -47,14 +47,28 @@ jobs:
         run: |
           mkdir -p /tmp/bases
           gh release download bases --repo "${{ github.repository_owner }}/Painel-dados" --dir /tmp/bases --clobber --pattern "*.xlsx"
+          # NOVO (09/12/2026): base guardada pelo próprio gerador (meses fechados); na 1ª vez ainda não existe
+          gh release download bases --repo "${{ github.repository_owner }}/Painel-dados" --dir /tmp/bases --clobber --pattern "base_fechada.json.gz" || echo "Ainda não há base guardada (normal na 1ª vez)."
           ls -la /tmp/bases
 
       - name: Gerar os JSONs
         id: gerar
         run: |
           set +e
-          node --max-old-space-size=6000 gerador/gerar.js --entrada /tmp/bases --saida . --arquivos "$ARQUIVOS" --modo "$MODO"
+          node --max-old-space-size=6000 gerador/gerar.js --entrada /tmp/bases --saida . --arquivos "$ARQUIVOS" --modo "$MODO" --guardar /tmp/guardar
           echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar a base completa no Painel-dados (privado)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.DADOS_TOKEN }}
+        run: |
+          if [ -f /tmp/guardar/base_fechada.json.gz ]; then
+            gh release upload bases /tmp/guardar/base_fechada.json.gz --repo "${{ github.repository_owner }}/Painel-dados" --clobber
+            echo "Base guardada atualizada."
+          else
+            echo "Nada para guardar (modo teste ou base_historico não enviada)."
+          fi
 
       - name: Publicar
         run: |
@@ -76,4 +90,4 @@ jobs:
         if: steps.gerar.outputs.status != '0'
         run: |
           echo "Alguma planilha não foi publicada. Veja o RESULTADO no passo 'Gerar os JSONs'."
-          exit 1
+          exit 1S

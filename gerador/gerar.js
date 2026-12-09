@@ -148,6 +148,92 @@ function arquivarPendencias(novoTxt, atualTxt, histTxt) {
     total: itens.length, itens: itens })), antes: antes, depois: itens.length };
 }
 
+
+// ---------------------------------------------------------------------
+// NOVO (09/12/2026): BASE GUARDADA + BASE DO MÊS (enviar menos dados)
+// Guardada automaticamente: com --guardar <pasta>, o gerador salva a base
+// completa (guardada + enviada) em base_fechada.json.gz, e o workflow sobe
+// esse arquivo para o Painel-dados. Na próxima vez ele é usado no lugar da
+// base_fechada.xlsx — ninguém precisa subir nada todo mês.
+// A macro pode mandar só os meses abertos em base_historico.xlsx. Os meses
+// fechados ficam guardados em base_fechada.xlsx (enviada uma vez, e de novo
+// só quando um mês fecha). Aqui as linhas da aba Historico das duas se juntam:
+//  - colunas casadas pelo nome do cabeçalho (ordem pode ser diferente);
+//  - incidente que está nas duas: vale a linha da base_historico (mais nova).
+// Se base_fechada.xlsx não existir, nada muda (funciona como antes).
+// ---------------------------------------------------------------------
+const ARQ_FECHADA = "base_fechada.xlsx";           // enviada UMA vez (a base completa de hoje)
+const ARQ_GUARDADA = "base_fechada.json.gz";       // NOVO: guardada pelo próprio gerador a cada atualização
+const zlib = require("zlib");
+
+// lê a base guardada: primeiro a .json.gz (automática); se não tiver, a .xlsx enviada à mão
+async function lerBaseFechada(entrada) {
+  const gz = path.join(entrada, ARQ_GUARDADA);
+  if (fs.existsSync(gz)) {
+    const o = JSON.parse(zlib.gunzipSync(fs.readFileSync(gz)).toString("utf8"));
+    return { origem: ARQ_GUARDADA, linhas: o.linhas || [], horas: new Set(o.horas || []) };
+  }
+  const arq = path.join(entrada, ARQ_FECHADA);
+  if (!fs.existsSync(arq)) return null;
+  const wbF = await abrirPasta(fs.readFileSync(arq), ARQ_FECHADA);
+  const a = wbF.p.abas.find(x => sem(x.nome) === "historico");
+  return a ? { origem: ARQ_FECHADA, linhas: a.linhas, horas: a.horas } : null;
+}
+
+// junta (meses fechados + base enviada) e, se pedido, guarda o resultado para a próxima vez
+async function juntarBaseFechada(wb, entrada, guardarEm) {
+  const nova = wb.p.abas.find(a => sem(a.nome) === "historico");
+  if (!nova || !nova.linhas[0]) return;
+  const velha = await lerBaseFechada(entrada);
+  if (velha && velha.linhas[0]) {
+    const cabN = (nova.linhas[0] || []).map(sem), cabV = (velha.linhas[0] || []).map(sem);
+    const mapa = cabV.map(h => h ? cabN.indexOf(h) : -1);   // coluna da guardada -> coluna da nova
+    const iIncN = cabN.indexOf("incident_number"), iIncV = cabV.indexOf("incident_number");
+    const temNova = new Set();
+    if (iIncN >= 0) for (let r = 1; r < nova.linhas.length; r++) { const v = (nova.linhas[r] || [])[iIncN]; if (v) temNova.add(String(v).trim().toUpperCase()); }
+    // monta de novo a aba: cabeçalho, linhas guardadas e depois as linhas novas
+    const linhasN = nova.linhas, horasN = nova.horas;
+    nova.linhas = []; nova.horas = new Set(); nova._usado = null; nova._usadoV = null;
+    const cab = linhasN[0] || [];
+    for (let c = 0; c < cab.length; c++) if (cab[c] !== undefined && cab[c] !== null && cab[c] !== "") nova.set(0, c, cab[c]);
+    let r0 = 1, add = 0, rep = 0;
+    for (let r = 1; r < velha.linhas.length; r++) {
+      const l = velha.linhas[r];
+      if (!l) continue;
+      const inc = iIncV >= 0 ? String(l[iIncV] == null ? "" : l[iIncV]).trim().toUpperCase() : "";
+      if (inc && temNova.has(inc)) { rep++; continue; }
+      if (!l.some(v => v !== undefined && v !== null && v !== "")) continue;
+      for (let c = 0; c < l.length; c++) {
+        const cn = mapa[c];
+        if (cn < 0 || l[c] === undefined || l[c] === null || l[c] === "") continue;
+        nova.set(r0, cn, l[c]);
+        if (velha.horas.has(r + "," + c)) nova.horas.add(r0 + "," + cn);
+      }
+      r0++; add++;
+    }
+    for (let r = 1; r < linhasN.length; r++) {
+      const l = linhasN[r];
+      if (!l || !l.some(v => v !== undefined && v !== null && v !== "")) continue;
+      for (let c = 0; c < l.length; c++) {
+        if (l[c] === undefined || l[c] === null || l[c] === "") continue;
+        nova.set(r0, c, l[c]);
+        if (horasN.has(r + "," + c)) nova.horas.add(r0 + "," + c);
+      }
+      r0++;
+    }
+    const semPar = cabV.filter((h, c) => h && mapa[c] < 0);
+    console.log("   " + velha.origem + ": +" + add + " linhas guardadas (" + rep + " já vieram na base nova)" +
+      (semPar.length ? " · colunas sem par: " + semPar.join(", ") : ""));
+  }
+  if (guardarEm) {
+    fs.mkdirSync(guardarEm, { recursive: true });
+    const linhas = nova.linhas.map(l => l ? Array.from(l, v => v === undefined ? null : v) : []);
+    const txt = JSON.stringify({ geradoEm: new Date().toISOString(), linhas: linhas, horas: Array.from(nova.horas) });
+    fs.writeFileSync(path.join(guardarEm, ARQ_GUARDADA), zlib.gzipSync(Buffer.from(txt, "utf8")));
+    console.log("   base guardada para a próxima vez: " + (linhas.length - 1) + " linhas");
+  }
+}
+
 // ---------------------------------------------------------------------
 // Conferências antes de publicar (não sobe arquivo vazio/quebrado)
 // ---------------------------------------------------------------------
@@ -192,7 +278,7 @@ async function main() {
   let falhas = 0;
 
   for (const t of TAREFAS) {
-    const gatilhos = [t.planilha].concat((t.extras || []).map(e => e.planilha));
+    const gatilhos = [t.planilha].concat((t.extras || []).map(e => e.planilha), t.planilha === "base_historico.xlsx" ? [ARQ_FECHADA] : []);
     if (!todos && !gatilhos.some(g => lista.indexOf(g) >= 0)) continue;
     const arqXlsx = path.join(entrada, t.planilha);
     if (!fs.existsSync(arqXlsx)) { relatorio.push("· " + t.saida + ": planilha " + t.planilha + " não foi enviada (pulei)"); continue; }
@@ -202,6 +288,8 @@ async function main() {
       console.log("→ " + t.saida + " (" + t.planilha + ")");
       // cada script recebe a planilha "limpa" (o que um script grava não afeta o outro)
       const wb = await abrirPasta(fs.readFileSync(arqXlsx), t.planilha);
+      // NOVO (09/12/2026): junta os meses guardados; só a tarefa do dados.json guarda o resultado (e só em produção)
+      if (t.planilha === "base_historico.xlsx") await juntarBaseFechada(wb, entrada, (t.tipo === "dados" && modo === "producao") ? argumento("guardar", "") : "");
       // abas que vêm de outra planilha (ex.: Organograma) substituem as de mesmo nome
       for (const e of (t.extras || [])) {
         const arqExtra = path.join(entrada, e.planilha);
