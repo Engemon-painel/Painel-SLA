@@ -4185,6 +4185,44 @@ function exportarHistoricoMesResumo(det, nomeArq){
   baixarXlsx(colunas, linhas, nomeArq(mes), 'Historico');
 }
 
+
+// NOVO (10/12/2026): resumo curto da "Ação tomada" (palavras-chave) para o CSV de preenchidos
+function resumirAcaoTomada(texto){
+  const t0 = String(texto || '').trim();
+  if(!t0) return '';
+  const t = t0.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+  const regras = [
+    [/sindic/, 'Síndico(a) não liberou acesso'],
+    [/integracao|tecnico de seguranca/, 'Acesso exige integração/técnico de segurança'],
+    [/ciclovia/, 'Acesso impedido (ciclovia)'],
+    [/cadeado/, 'Problema no cadeado'],
+    [/lista de acesso|nao constava|sem autorizacao|nao possuia autorizacao/, 'Técnico sem autorização de acesso'],
+    [/portaria|porteiro|zelador/, 'Sem liberação na portaria'],
+    [/feriado/, 'Sem acesso no feriado'],
+    [/fim de semana|final de semana/, 'Sem acesso no fim de semana'],
+    [/horario comercial|fora do horario|noturno|madrugada|8:00 as|8h as/, 'Acesso só em horário comercial'],
+    [/4x4|4\*4|dificil acesso/, 'Difícil acesso (4x4)'],
+    [/vandaliz|vandalismo/, 'Vandalismo'],
+    [/arvore/, 'Queda de árvore na rede'],
+    [/concessionaria|energia comercial|\benel\b|cpfl|elektro|\blight\b/, 'Falha de energia da concessionária'],
+    [/\bgmg\b|gerador/, 'Uso de GMG'],
+    [/disjuntor/, 'Disjuntor desarmado/trocado'],
+    [/retificador/, 'Troca de retificadores'],
+    [/bateria/, 'Bateria'],
+    [/noc[^.]{0,80}(atraso|demor|sem acion|tardi)|(atraso|demora)[^.]{0,60}acionamento/, 'Atraso no acionamento (NOC)'],
+    [/indisponibilidade tecnica/, 'Indisponibilidade técnica'],
+    [/grande quantidade|grande volume|quantidade de incidentes|volume de incidentes|incidentes simultaneos/, 'Muitos incidentes simultâneos'],
+    [/nao houve acionamento|sem acionamento|sem qualquer acionamento/, 'Sem acionamento técnico'],
+    [/restricao de acesso|sem acesso|acesso negado|nao foi permitid|impedid[oa] de acessar|nao liberad/, 'Restrição de acesso'],
+    [/sem intervencao/, 'Normalizou sem intervenção']
+  ];
+  const achados = [];
+  for(const [re, frase] of regras){ if(re.test(t) && achados.indexOf(frase) < 0) achados.push(frase); if(achados.length >= 3) break; }
+  if(achados.length) return achados.join(' / ');
+  const primeira = t0.replace(/\s+/g, ' ').split(/(?<=[.!?])\s/)[0];
+  return primeira.length > 110 ? primeira.slice(0, 107) + '...' : primeira;
+}
+
 function exportarFcaPreenchidoCsv(){
   try {
     const r = itensFcaDoMesParaExportar();
@@ -4196,8 +4234,8 @@ function exportarFcaPreenchidoCsv(){
       return;
     }
     baixarCsvFca(
-      ['Supervisor','Área','Site','Incidente','Causa','Ação','Reported','Submit','Clear','Resolved'],
-      preenchidos.map(p => [p.supervisor || '', p.area || '', p.site || '', p.incidente || '', p.causa || '', p.acao || '', p.reported || '', p.submit || '', p.clear || '', p.resolved || '']),
+      ['Supervisor','Área','Site','Incidente','Causa','Ação','Ação tomada (resumo)','Reported','Submit','Clear','Resolved'],
+      preenchidos.map(p => [p.supervisor || '', p.area || '', p.site || '', p.incidente || '', p.causa || '', p.acao || '', resumirAcaoTomada(p.acaoTomada), p.reported || '', p.submit || '', p.clear || '', p.resolved || '']),
       'FCA_Preenchidos_' + r.mesObj.mes.replace('/', '-') + '.csv'
     );
   } catch (erro) {
