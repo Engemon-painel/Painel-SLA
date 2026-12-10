@@ -30,6 +30,8 @@ const TAREFAS = [
   // NOVO (25/11/2026): incidentes do mês atual com TODAS as colunas da aba Historico (botão "Exportar base do mês" do ESER)
   { planilha: "base_historico.xlsx", saida: "historico_mes.json", script: "historico_mes.ts" },
   { planilha: "afaz.xlsx", saida: "dados_afaz.json", script: "afaz.ts" },
+  // NOVO (10/12/2026): AFAZ Análise (planilha Analise_Afaz.xlsx, aba qAfaz_Analise) -> aba "AFAZ Análise" do painel
+  { planilha: "analise_afaz.xlsx", saida: "dados_afaz_analise.json", script: "afaz_analise.ts" },
   { planilha: "preventiva.xlsx", saida: "dados_preventiva.json", script: "preventiva.ts", anterior: true },
   { planilha: "nr.xlsx", saida: "base_nr.json", script: "nr.ts" },
   { planilha: "bh.xlsx", saida: "dados_bh.json", script: "bh.ts" },
@@ -246,6 +248,7 @@ function conferir(t, txt) {
   if (t.saida === "dados.json" && (!Array.isArray(o.meses) || o.meses.length === 0)) return "sem meses (aba Historico vazia?)";
   if (t.saida === "historico_mes.json" && !(o.total > 0)) return "nenhum incidente no mês";
   if (t.saida === "dados_afaz.json" && (!Array.isArray(o.itens) || o.itens.length === 0)) return "nenhum AFAZ aberto";
+  if (t.saida === "dados_afaz_analise.json" && (!Array.isArray(o.itens) || o.itens.length === 0)) return "nenhum AFAZ na aba qAfaz_Analise";
   if (t.saida === "dados_bh.json" && !(o.totalFuncionarios > 0)) return "nenhum funcionário";
   return "";
 }
@@ -269,6 +272,17 @@ async function main() {
   const modo = argumento("modo", "teste");
   const lista = argumento("arquivos", "todos").split(/[,;\s]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
   const todos = lista.length === 0 || lista.indexOf("todos") >= 0;
+  // NOVO (10/12/2026): aceita a planilha com qualquer maiúscula/minúscula no nome
+  // (ex.: "Analise_Afaz.xlsx" vale como "analise_afaz.xlsx")
+  try {
+    for (const nome of fs.readdirSync(entrada)) {
+      const min = nome.toLowerCase();
+      if (min !== nome && !fs.existsSync(path.join(entrada, min))) {
+        fs.copyFileSync(path.join(entrada, nome), path.join(entrada, min));
+        console.log("   " + nome + " → lida como " + min);
+      }
+    }
+  } catch (e) { /* pasta de entrada sem leitura: segue como antes */ }
   const pastaTeste = path.join(saida, "_teste");
   if (modo !== "producao") fs.mkdirSync(pastaTeste, { recursive: true });
 
