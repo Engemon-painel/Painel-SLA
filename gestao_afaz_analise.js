@@ -124,6 +124,11 @@
     #afz-v-analise .afza-card.c3{grid-column:span 3}
     #afz-v-analise .afza-card.c2{grid-column:span 2}
     #afz-v-analise .afza-card.full{grid-column:1/-1}
+    #afz-v-analise .afza-grid>.full{grid-column:1/-1}
+    #afz-v-analise .afza-grid>.afza-kpis{margin:0}
+    #afz-v-analise .afza-sec{margin-top:14px}
+    #afz-v-analise .afza-sec h2{margin:0;font-size:20px;color:#1b365d;border-bottom:3px solid #1b365d;display:inline-block;padding-bottom:2px}
+    #afz-v-analise .afza-sec p{margin:6px 0 0;font-size:12px;color:#475569}
     #afz-v-analise .afza-card h3{margin:0 0 2px;font-size:15px;color:#0f172a;text-align:center}
     #afz-v-analise .afza-card p.sub{margin:0 0 8px;font-size:12px;color:#64748b;text-align:center}
     #afz-v-analise .afza-box{position:relative;height:380px}
@@ -294,10 +299,18 @@
         <div class="afza-card c2" style="background:#f8fafc"><h3>Demanda por carteira</h3><p class="sub">Backlog x Entrante</p>
           <div class="afza-box" style="height:330px"><canvas id="afza-g-ca"></canvas></div>
           <div class="afza-nota" id="afza-nota-ca"></div></div>
-        <div class="afza-card c3"><h3>Demanda por área</h3><p class="sub">10 áreas com mais AFAZ analisados</p>
-          <div class="afza-box"><canvas id="afza-g-ar"></canvas></div></div>
-        <div class="afza-card c2"><h3>Componentes mais citados</h3><p class="sub">AFAZ de Material + Mão de Obra · troca ou instalação</p>
+        <div class="afza-card full"><h3>Demanda por área</h3><p class="sub">10 áreas com mais AFAZ analisados · clique numa barra para filtrar</p>
+          <div class="afza-box" style="height:340px"><canvas id="afza-g-ar"></canvas></div></div>
+        <div class="afza-sec full">
+          <h2>Materiais solicitados</h2>
+          <p>Peças identificadas na descrição dos AFAZ com Material + Mão de Obra. Um AFAZ pode citar mais de uma peça.</p>
+        </div>
+        <div class="afza-kpis full" id="afza-co-kpis"></div>
+        <div class="afza-card c3"><h3>Top 10 componentes | AFAZ em que aparecem</h3><p class="sub">Clique numa barra para ver os AFAZ na tabela</p>
           <div class="afza-box"><canvas id="afza-g-co"></canvas></div></div>
+        <div class="afza-card c2" style="background:#f8fafc"><h3>Instalação | peças ausentes</h3><p class="sub">Peça não existe no site (não possui / faltando)</p>
+          <div class="afza-box" style="height:300px"><canvas id="afza-g-ins"></canvas></div>
+          <div class="afza-nota" id="afza-nota-ins"></div></div>
         <div class="afza-card full">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <h3 style="margin:0;text-align:left">AFAZ analisados</h3>
@@ -357,17 +370,58 @@
         onClick: (e, els) => { if (els.length) { filtro.ar = areas[els[0].index]; $('#afz-v-analise [data-fa="ar"]').value = filtro.ar; desenhar(); } } }
     });
 
-    // componentes
-    const contCo = {};
-    mat.forEach(i => String(i.co || '').split(',').map(x => x.trim()).filter(Boolean)
-      .forEach(c => { contCo[c] = (contCo[c] || 0) + 1; }));
-    const comps = Object.keys(contCo).sort((a, b) => contCo[b] - contCo[a]).slice(0, 12);
+    // componentes (colunas Componentes + Serviço da qAfaz_Analise: a 1ª peça casa com o 1º serviço, e assim por diante)
+    const NAO_ESP = 'nao especificado';
+    const pecasDe = i => {
+      const cs = String(i.co || '').split(',').map(x => x.trim());
+      const sv = String(i.sv || '').split(',').map(x => x.trim());
+      const vistos = {};
+      return cs.map((c, k) => ({ c: c, sv: sv[k] || '' }))
+        .filter(p => p.c && norm(p.c) !== NAO_ESP && !vistos[p.c + '|' + p.sv] && (vistos[p.c + '|' + p.sv] = 1));
+    };
+    let nPecas = 0, nTroca = 0, nInst = 0, nAfzPeca = 0, nSemPeca = 0;
+    const afzCo = {}, afzIns = {};
+    mat.forEach(i => {
+      const ps = pecasDe(i);
+      if (!i.co || norm(i.co).indexOf(NAO_ESP) >= 0) nSemPeca++;   // AFAZ com "Não especificado" (mesmo que cite outra peça)
+      if (!ps.length) return;
+      nAfzPeca++;
+      const jaCo = {}, jaIns = {};
+      ps.forEach(p => {
+        nPecas++;
+        const inst = norm(p.sv) === 'instalacao';
+        if (inst) nInst++; else nTroca++;
+        if (!jaCo[p.c]) { jaCo[p.c] = 1; afzCo[p.c] = (afzCo[p.c] || 0) + 1; }
+        if (inst && !jaIns[p.c]) { jaIns[p.c] = 1; afzIns[p.c] = (afzIns[p.c] || 0) + 1; }
+      });
+    });
+    $('#afza-co-kpis').innerHTML = `
+      <div class="afza-kpi"><small>Peças identificadas</small><b class="ver">${nf(nPecas)}</b><span>em ${nf(nAfzPeca)} AFAZ</span></div>
+      <div class="afza-kpi"><small>Troca</small><b>${nf(nTroca)}</b><span>${pc(nTroca, nPecas)} · peça existe com avaria</span></div>
+      <div class="afza-kpi"><small>Instalação</small><b>${nf(nInst)}</b><span>${pc(nInst, nPecas)} · peça ausente no site</span></div>
+      <div class="afza-kpi"><small>Peça não identificada</small><b>${nf(nSemPeca)}</b><span>AFAZ com verbo de troca sem componente</span></div>`;
+
+    const top = Object.keys(afzCo).sort((a, b) => afzCo[b] - afzCo[a]).slice(0, 10);
     grafico('afza-g-co', {
       type: 'bar',
-      data: { labels: comps, datasets: [{ label: 'AFAZ', data: comps.map(c => contCo[c]), backgroundColor: COR_MAT }] },
+      data: { labels: top, datasets: [{ label: 'AFAZ', data: top.map(c => afzCo[c]),
+        backgroundColor: top.map((c, k) => k < 3 ? COR_MAT : '#3f6aa1') }] },
+      options: { indexAxis: 'y', layout: { padding: { right: 40 } }, plugins: { legend: { display: false } },
+        scales: { x: { display: false }, y: { grid: { display: false } } },
+        onClick: (e, els) => { if (els.length) { const c = top[els[0].index]; filtro.busca = c; $('#afz-v-analise [data-fa="busca"]').value = c; desenhar(); } } }
+    });
+
+    const topIns = Object.keys(afzIns).sort((a, b) => afzIns[b] - afzIns[a]).slice(0, 5);
+    grafico('afza-g-ins', {
+      type: 'bar',
+      data: { labels: topIns, datasets: [{ label: 'AFAZ', data: topIns.map(c => afzIns[c]), backgroundColor: '#dc2626' }] },
       options: { indexAxis: 'y', layout: { padding: { right: 40 } }, plugins: { legend: { display: false } },
         scales: { x: { display: false }, y: { grid: { display: false } } } }
     });
+    const lider = topIns[0];
+    $('#afza-nota-ins').innerHTML = lider
+      ? `${esc(lider)} lidera a instalação: <b>${nf(afzIns[lider])} dos ${nf(afzCo[lider])} AFAZ de ${esc(lider)}</b> são sites sem o equipamento (não possui / faltando).`
+      : '';
 
     // tabela
     const ord = an.slice().sort((a, b) => String(a.pr).localeCompare(String(b.pr)) || String(a.s).localeCompare(String(b.s)));
