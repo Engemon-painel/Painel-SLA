@@ -112,7 +112,7 @@
     #afz-v-analise .afza-btn.pri{background:#0e7c86;color:#fff}
     #afz-v-analise .afza-fonte{font-size:12px;color:#64748b;margin:-4px 0 12px}
     #afz-v-analise .afza-fonte.local{color:#92400e}
-    #afz-v-analise .afza-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+    #afz-v-analise .afza-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin-bottom:14px}
     #afz-v-analise .afza-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;text-align:center}
     #afz-v-analise .afza-kpi small{display:block;font-size:12px;color:#475569;font-weight:600}
     #afz-v-analise .afza-kpi b{display:block;font-size:26px;line-height:1.25;color:#1b365d}
@@ -216,51 +216,90 @@
     opc('ar', 'Área: todas');
   }
 
-  // ------------------------------------------------------------ menu lateral (mesmo modelo da Gestão de Frotas)
+  // ------------------------------------------------------------ menu lateral (modelo do app "Controle de Frota")
   // As abas de cima continuam existindo (escondidas) para a lógica do gestao_afaz.js; o menu só clica nelas.
+  const ICO = {
+    geral: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+    prio: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+    analise: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    materiais: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    carregar: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    exportar: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>'
+  };
+  const SIGMA = '<svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="afzm-g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#004b97"/><stop offset=".55" stop-color="#002658"/><stop offset="1" stop-color="#00a3e0"/></linearGradient></defs><rect width="64" height="64" rx="10" fill="url(#afzm-g)"/><path d="M17 13h30v9h-4.5l-1-4.2H26.5l10.5 14.2-10.5 14.2h15l1-4.2H47v9H17v-3.2L29.8 32 17 16.2z" fill="#fff"/></svg>';
+
   function menuLateral(sec, abas) {
     if ($('#afzMenu', sec)) return;
     if (!$('#afzm-estilos')) {
       const st = document.createElement('style'); st.id = 'afzm-estilos';
       st.textContent = `
         .afzm-layout{display:flex;gap:20px;align-items:flex-start}
-        .afzm-menu{width:210px;flex:0 0 210px;background:var(--panel,#fff);border:1px solid var(--line,#e1e5f0);border-radius:14px;
-          padding:10px;position:sticky;top:20px;box-shadow:0 2px 8px rgba(27,36,64,.06)}
-        .afzm-menu .nav-group{margin-bottom:0}
-        .afzm-menu .nav-group-label{cursor:default}
-        .afzm-menu .nav-group-label:hover{color:var(--muted,#6b7590)}
-        .afzm-menu .afzm-cont{margin-left:auto;padding:0 7px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:600}
-        .afzm-menu .afzm-cont:empty{display:none}
+        .afzm-menu{width:220px;flex:0 0 220px;background:#1b2230;border:1px solid #10151f;border-radius:12px;padding:0 0 12px;
+          position:sticky;top:16px;box-shadow:0 4px 14px rgba(16,21,31,.18);overflow:hidden}
+        .afzm-cab{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;color:#fff;font-size:14.5px;font-weight:700;border-bottom:1px solid #2a3343}
+        .afzm-cab svg{flex:0 0 24px;border-radius:5px}
+        .afzm-cab small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;color:#7f8aa0}
+        .afzm-sec{color:#7f8aa0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:16px 14px 6px}
+        .afzm-mi{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;background:none;font:inherit;font-size:13.5px;
+          color:#c3cbd8;text-align:left;cursor:pointer}
+        .afzm-mi:hover{background:#252d3c;color:#fff}
+        .afzm-mi.on{background:#2c3547;color:#fff;font-weight:700}
+        .afzm-mi svg{width:18px;height:18px;flex:0 0 18px;opacity:.85}
+        .afzm-mi.on svg{opacity:1}
+        .afzm-mi .afzm-txt{flex:1}
+        .afzm-cont{padding:1px 7px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;font-weight:700}
+        .afzm-cont:empty{display:none}
+        .afzm-mi[disabled]{opacity:.4;cursor:default;background:none;color:#c3cbd8}
         .afzm-conteudo{flex:1;min-width:0}
         #sec-afaz .afz-abas{display:none !important}
         @media (max-width:860px){.afzm-layout{flex-direction:column}.afzm-menu{width:100%;position:static}}`;
       document.head.appendChild(st);
     }
+    const item = (k, txt, extra) => `<button type="button" class="afzm-mi" ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg><span class="afzm-txt">${txt}</span>${k === 'prio' ? '<span class="afzm-cont" id="afzm-cont"></span>' : ''}</button>`;
     const layout = document.createElement('div'); layout.className = 'afzm-layout';
     const menu = document.createElement('nav'); menu.id = 'afzMenu'; menu.className = 'afzm-menu';
-    menu.innerHTML = `<div class="nav-group"><div class="nav-group-label"><span>AFAZ</span></div>
-      <div class="nav-group-items">
-        <div class="nav-item afzm-aba" data-aba="geral"><span class="nav-icon">📊</span> Visão geral</div>
-        <div class="nav-item afzm-aba" data-aba="prio"><span class="nav-icon">🚨</span> Prioridades em aberto <span class="afzm-cont" id="afzm-cont"></span></div>
-        <div class="nav-item afzm-aba" data-aba="analise"><span class="nav-icon">🔎</span> AFAZ Análise</div>
-      </div></div>`;
+    menu.innerHTML = `<div class="afzm-cab">${SIGMA}<div>Controle de AFAZ<small>ENGEMON</small></div></div>
+      <div class="afzm-sec">Acompanhamento</div>
+      ${item('geral', 'Visão geral', 'data-aba="geral"')}
+      ${item('prio', 'Prioridades em aberto', 'data-aba="prio"')}
+      <div class="afzm-sec">Análise</div>
+      ${item('analise', 'AFAZ Análise', 'data-aba="analise"')}
+      ${item('materiais', 'Materiais solicitados', 'data-aba="analise" data-ir="materiais"')}
+      <div class="afzm-sec">Base</div>
+      ${item('carregar', 'Carregar base', 'data-acao="carregar"')}
+      ${item('exportar', 'Exportar análise (CSV)', 'data-acao="exportar"')}`;
     const conteudo = document.createElement('div'); conteudo.className = 'afzm-conteudo';
     while (sec.firstChild) conteudo.appendChild(sec.firstChild);
     layout.appendChild(menu); layout.appendChild(conteudo);
     sec.appendChild(layout);
 
+    let irPara = '';
     const sincronizar = () => {
       const on = $('button.on', abas);
       const aba = on ? on.dataset.aba : 'geral';
-      menu.querySelectorAll('.afzm-aba').forEach(x => x.classList.toggle('active', x.dataset.aba === aba));
+      menu.querySelectorAll('.afzm-mi[data-aba]').forEach(x => x.classList.toggle('on',
+        x.dataset.aba === aba && (aba !== 'analise' || (x.dataset.ir || '') === irPara)));
       const c = $('#afz-aba-cont', sec);
       $('#afzm-cont', menu).textContent = c ? c.textContent.trim() : '';
     };
-    menu.querySelectorAll('.afzm-aba').forEach(it => it.addEventListener('click', () => {
-      const b = $(`button[data-aba="${it.dataset.aba}"]`, abas);
-      if (b) b.click();
-      sincronizar();
-      if (window.afazResize) try { window.afazResize(); } catch (e) {}
+    const abrir = aba => {
+      const b = $(`button[data-aba="${aba}"]`, abas);
+      if (b && !b.classList.contains('on')) b.click();
+    };
+    menu.querySelectorAll('.afzm-mi').forEach(it => it.addEventListener('click', () => {
+      if (it.dataset.aba) {
+        irPara = it.dataset.ir || '';
+        abrir(it.dataset.aba);
+        sincronizar();
+        if (window.afazResize) try { window.afazResize(); } catch (e) {}
+        const alvo = irPara === 'materiais' ? $('#afz-v-analise .afza-sec') : null;
+        setTimeout(() => (alvo || sec).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      } else if (it.dataset.acao === 'carregar') {
+        const arq = $('#afza-arq'); if (arq) arq.click();
+      } else if (it.dataset.acao === 'exportar') {
+        irPara = ''; abrir('analise'); sincronizar();
+        setTimeout(() => { const b = $('#afza-exp'); if (b) b.click(); }, 120);
+      }
     }));
     new MutationObserver(sincronizar).observe(abas, { subtree: true, attributes: true, childList: true, characterData: true });
     sincronizar();
