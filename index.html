@@ -329,6 +329,26 @@
   body.menu-fechado.foco-unico:has(#pagina-afaz:not([style*="none"])) #btnMenuAbrir{display:block}
   body.menu-fechado:not(.modo-inicio) header{padding-left:48px}
 }
+/* Preventiva no mesmo padrão */
+#sec-preventiva .pv-menu{width:250px;flex:0 0 250px;background:#1b2230;border:1px solid #10151f;border-radius:12px;padding:0 0 12px;
+  box-shadow:0 4px 14px rgba(16,21,31,.18);overflow:hidden}
+#sec-preventiva .pvm-cab{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;color:#fff;font-size:17px;font-weight:700;border-bottom:1px solid #2a3343}
+#sec-preventiva .pvm-cab img{flex:0 0 24px;border-radius:5px}
+#sec-preventiva .pvm-cab small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;color:#a9b4c6}
+#sec-preventiva .pvm-sec{color:#a9b4c6;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:16px 16px 6px}
+#sec-preventiva .pv-menu .nav-item{display:flex;align-items:center;gap:11px;margin:0;padding:10px 16px;border-radius:0;background:none;
+  font-size:16.5px;font-weight:500;color:#eef2f7}
+#sec-preventiva .pv-menu .nav-item:hover{background:#252d3c;color:#fff}
+#sec-preventiva .pv-menu .nav-item.active{background:#2c3547;color:#fff;font-weight:700}
+#sec-preventiva .pv-menu .sb-ico svg{display:block;width:20px;height:20px}
+@media (min-width:861px){
+  body.foco-unico:has(#pagina-preventiva:not([style*="none"])) #sec-preventiva .pv-menu{
+    position:fixed;left:0;top:0;bottom:0;height:100vh;border-radius:0;border:0;border-right:1px solid #10151f;box-shadow:none;z-index:50;overflow-y:auto}
+  body.foco-unico:not(.menu-fechado):has(#pagina-preventiva:not([style*="none"])){padding-left:calc(250px + clamp(16px, 3vw, 40px))}
+  body.foco-unico:has(#pagina-preventiva:not([style*="none"])) #sec-preventiva .pv-layout{display:block}
+  body.menu-fechado #sec-preventiva .pv-menu{display:none !important}
+  body.menu-fechado.foco-unico:has(#pagina-preventiva:not([style*="none"])) #btnMenuAbrir{display:block}
+}
 </style>
 </head>
 <body>
@@ -5692,9 +5712,9 @@ setInterval(carregarDados, 5 * 60 * 1000);
 <script src="gestao_alarmes.js?v=9"></script>
 <script src="gestao_escala.js"></script>
 <script src="gestao_turnover.js?v=3"></script>
-<script src="gestao_preventiva.js?v=15"></script>
+<script src="gestao_preventiva.js?v=17"></script>
 <script src="gestao_afaz.js?v=43"></script>
-<script src="gestao_afaz_analise.js?v=7"></script>
+<script src="gestao_afaz_analise.js?v=8"></script>
 <script src="gestao_combustivel.js?v=11"></script>
 <script src="gestao_bh.js?v=86"></script>
 <script src="gestao_kpis.js?v=7"></script>

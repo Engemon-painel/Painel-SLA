@@ -229,14 +229,16 @@
     <div class="pv">
       <div class="pv-layout">
       <nav class="pv-menu">
-        <div class="nav-group">
-          <div class="nav-group-label"><span>Preventiva</span></div>
-          <div class="nav-group-items">
-            <div class="nav-item pv-aba${abaAtiva === 'geral' ? ' active' : ''}" data-aba="geral"><span class="nav-icon">📊</span> Visão Geral</div>
-            <div class="nav-item pv-aba${abaAtiva === 'op' ? ' active' : ''}" data-aba="op"><span class="nav-icon">🛠️</span> Operação</div>
-            <div class="nav-item pv-aba${abaAtiva === 'cap' ? ' active' : ''}" data-aba="cap"><span class="nav-icon">📐</span> Capacidade MOP Móvel</div>
-          </div>
-        </div>
+        <!-- ALTERADO (11/12/2026): menu no padrão "Controle" (escuro, altura toda, « esconde) -->
+        <div class="pvm-cab"><img src="icone.svg" alt="" width="24" height="24"><div>Controle de Preventiva<small>ENGEMON</small></div>
+          <button type="button" class="sb-x" title="Esconder o menu" aria-label="Esconder o menu" onclick="window.alternarMenu && window.alternarMenu(true)">«</button></div>
+        <div class="pvm-sec">Principal</div>
+        <div class="nav-item pvm-inicio" onclick="var n=document.getElementById('nav-inicio'); if(n) n.click();"><span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span> Início</div>
+        <div class="pvm-sec">Acompanhamento</div>
+        <div class="nav-item pv-aba${abaAtiva === 'geral' ? ' active' : ''}" data-aba="geral"><span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span> Visão Geral</div>
+        <div class="nav-item pv-aba${abaAtiva === 'op' ? ' active' : ''}" data-aba="op"><span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span> Operação</div>
+        <div class="pvm-sec">Planejamento</div>
+        <div class="nav-item pv-aba${abaAtiva === 'cap' ? ' active' : ''}" data-aba="cap"><span class="sb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg></span> Capacidade MOP Móvel</div>
       </nav>
       <div class="pv-conteudo">
       <div class="pv-mesbar">

@@ -219,6 +219,7 @@
   // ------------------------------------------------------------ menu lateral (modelo do app "Controle de Frota")
   // As abas de cima continuam existindo (escondidas) para a lógica do gestao_afaz.js; o menu só clica nelas.
   const ICO = {
+    inicio: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     geral: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
     prio: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
     analise: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -259,6 +260,8 @@
     const layout = document.createElement('div'); layout.className = 'afzm-layout';
     const menu = document.createElement('nav'); menu.id = 'afzMenu'; menu.className = 'afzm-menu';
     menu.innerHTML = `<div class="afzm-cab">${SIGMA}<div>Controle de AFAZ<small>ENGEMON</small></div><button type="button" class="sb-x" title="Esconder o menu" aria-label="Esconder o menu" onclick="window.alternarMenu && window.alternarMenu(true)">«</button></div>
+      <div class="afzm-sec">Principal</div>
+      ${item('inicio', 'Início', 'data-acao="inicio"')}
       <div class="afzm-sec">Acompanhamento</div>
       ${item('geral', 'Visão geral', 'data-aba="geral"')}
       ${item('prio', 'Prioridades em aberto', 'data-aba="prio"')}
@@ -294,6 +297,8 @@
         if (window.afazResize) try { window.afazResize(); } catch (e) {}
         const alvo = irPara === 'materiais' ? $('#afz-v-analise .afza-sec') : null;
         setTimeout(() => (alvo || sec).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      } else if (it.dataset.acao === 'inicio') {
+        const n = document.getElementById('nav-inicio'); if (n) n.click();
       } else if (it.dataset.acao === 'carregar') {
         const arq = $('#afza-arq'); if (arq) arq.click();
       } else if (it.dataset.acao === 'exportar') {
