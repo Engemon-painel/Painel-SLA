@@ -403,6 +403,20 @@ const BANNER = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEB
       const cab = document.createElement('div');
       cab.id = 'sbCab'; cab.className = 'sb-cab';
       cab.innerHTML = '<img src="icone.svg" alt="" width="24" height="24"><div>' + esc(NOME_PAINEL) + '<small>ENGEMON</small></div>';
+      // « esconde o menu · ☰ (canto de cima) mostra de novo · fica lembrado neste navegador
+      cab.insertAdjacentHTML('beforeend', '<button type="button" class="sb-x" title="Esconder o menu" aria-label="Esconder o menu">«</button>');
+      const abrirBt = document.createElement('button');
+      abrirBt.id = 'btnMenuAbrir'; abrirBt.type = 'button'; abrirBt.title = 'Mostrar o menu'; abrirBt.setAttribute('aria-label', 'Mostrar o menu');
+      abrirBt.textContent = '☰';
+      document.body.appendChild(abrirBt);
+      window.alternarMenu = fechar => {
+        document.body.classList.toggle('menu-fechado', fechar);
+        try{ localStorage.setItem('menuFechado', fechar ? '1' : ''); }catch(e){}
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 50);   // gráficos ocupam o espaço novo
+      };
+      cab.querySelector('.sb-x').onclick = () => window.alternarMenu(true);
+      abrirBt.onclick = () => window.alternarMenu(false);
+      try{ if(localStorage.getItem('menuFechado') === '1') document.body.classList.add('menu-fechado'); }catch(e){}
       sidebar.insertBefore(cab, sidebar.firstChild);
       const ICO = {
         'nav-inicio': '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',

@@ -283,30 +283,52 @@
 </style>
 <style id="menu-padrao">
 /* NOVO (11/12/2026): menu lateral no padrão "Controle" (mesmo do app de Frota e do menu do AFAZ), letras maiores */
-.sidebar{width:236px;flex:0 0 236px;background:#1b2230;border:1px solid #10151f;border-radius:12px;padding:0 0 12px;
+.sidebar{width:250px;flex:0 0 250px;background:#1b2230;border:1px solid #10151f;border-radius:12px;padding:0 0 12px;
   box-shadow:0 4px 14px rgba(16,21,31,.18);overflow:hidden}
-.sidebar .sb-cab{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;color:#fff;font-size:15.5px;font-weight:700;
+.sidebar .sb-cab{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 14px;color:#fff;font-size:17px;font-weight:700;
   border-bottom:1px solid #2a3343;margin-bottom:6px}
 .sidebar .sb-cab img{flex:0 0 24px;border-radius:5px}
-.sidebar .sb-cab small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#7f8aa0}
+.sidebar .sb-cab small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;color:#a9b4c6}
 .sidebar .nav-item,.sidebar .nav-group .nav-item{display:flex;align-items:center;gap:11px;margin:0;padding:10px 16px;border-radius:0;
-  background:none;font-size:15px;font-weight:500;color:#c3cbd8}
+  background:none;font-size:16.5px;font-weight:500;color:#eef2f7}
 .sidebar .nav-item:hover{background:#252d3c;color:#fff}
 .sidebar .nav-item.active{background:#2c3547;color:#fff;font-weight:700}
 .sidebar .nav-item .nav-icon{display:none}
-.sidebar .sb-ico svg{display:block;width:19px;height:19px;opacity:.85}
+.sidebar .sb-ico svg{display:block;width:20px;height:20px;opacity:1}
 .sidebar .nav-item.active .sb-ico svg{opacity:1}
 .sidebar .nav-group{border:0;border-radius:0;padding:0;margin:0;background:none}
 .sidebar .nav-group-items{gap:0}
-.sidebar .nav-group-label{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;color:#7f8aa0;padding:16px 16px 6px}
+.sidebar .nav-group-label{font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;color:#a9b4c6;padding:16px 16px 6px}
 .sidebar .nav-group-label:hover{color:#fff}
-.sidebar #fcaCountNav{margin-left:auto !important;font-size:12px;font-weight:700;color:#fca5a5}
-#sec-afaz .afzm-menu{width:236px;flex-basis:236px}
-#sec-afaz .afzm-cab{font-size:15.5px;min-height:52px}
-#sec-afaz .afzm-sec{font-size:12px}
-#sec-afaz .afzm-mi{font-size:15px;padding:10px 16px}
-#sec-afaz .afzm-mi svg{width:19px;height:19px;flex-basis:19px}
+.sidebar #fcaCountNav{margin-left:auto !important;font-size:13px;font-weight:700;color:#fecaca}
+#sec-afaz .afzm-menu{width:250px;flex-basis:250px}
+#sec-afaz .afzm-cab{font-size:17px;min-height:56px}
+#sec-afaz .afzm-cab small{font-size:11px;color:#a9b4c6}
+#sec-afaz .afzm-sec{font-size:13px;font-weight:700;color:#a9b4c6}
+#sec-afaz .afzm-mi{font-size:16.5px;padding:10px 16px;color:#eef2f7}
+#sec-afaz .afzm-mi.on{color:#fff}
+#sec-afaz .afzm-mi svg{width:20px;height:20px;flex-basis:20px;opacity:1}
+#sec-afaz .afzm-cont{font-size:12px}
 @media (max-width:860px){.sidebar{width:100%;display:block}.sidebar .sb-cab{display:none}}
+/* NOVO (11/12/2026): menu ocupa a altura toda da tela (preso à esquerda) e pode ser escondido com « */
+.sb-x{margin-left:auto;background:none;border:0;color:#c3cbd8;font-size:18px;line-height:1;padding:4px 6px;cursor:pointer}
+.sb-x:hover{color:#fff}
+#btnMenuAbrir{display:none;position:fixed;left:14px;top:14px;z-index:60;width:42px;height:42px;border-radius:10px;border:1px solid #10151f;
+  background:#1b2230;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(16,21,31,.25)}
+#btnMenuAbrir:hover{background:#2c3547}
+@media (min-width:861px){
+  body:not(.modo-inicio):not(.foco-unico) .sidebar,
+  body.foco-unico:has(#pagina-afaz:not([style*="none"])) #sec-afaz .afzm-menu{
+    position:fixed;left:0;top:0;bottom:0;height:100vh;width:250px;border-radius:0;border:0;border-right:1px solid #10151f;
+    box-shadow:none;z-index:50;overflow-y:auto}
+  body:not(.modo-inicio):not(.foco-unico):not(.menu-fechado),
+  body.foco-unico:not(.menu-fechado):has(#pagina-afaz:not([style*="none"])){padding-left:calc(250px + clamp(16px, 3vw, 40px))}
+  body.foco-unico:has(#pagina-afaz:not([style*="none"])) #sec-afaz .afzm-layout{display:block}
+  body.menu-fechado .sidebar,body.menu-fechado #sec-afaz .afzm-menu{display:none !important}
+  body.menu-fechado:not(.modo-inicio):not(.foco-unico) #btnMenuAbrir,
+  body.menu-fechado.foco-unico:has(#pagina-afaz:not([style*="none"])) #btnMenuAbrir{display:block}
+  body.menu-fechado:not(.modo-inicio) header{padding-left:48px}
+}
 </style>
 </head>
 <body>
@@ -5672,14 +5694,14 @@ setInterval(carregarDados, 5 * 60 * 1000);
 <script src="gestao_turnover.js?v=3"></script>
 <script src="gestao_preventiva.js?v=15"></script>
 <script src="gestao_afaz.js?v=43"></script>
-<script src="gestao_afaz_analise.js?v=6"></script>
+<script src="gestao_afaz_analise.js?v=7"></script>
 <script src="gestao_combustivel.js?v=11"></script>
 <script src="gestao_bh.js?v=86"></script>
 <script src="gestao_kpis.js?v=7"></script>
 <script src="gestao_toa.js?v=45"></script>
 <script src="gestao_avaliacao.js?v=12"></script>
 <script src="gestao_ferias.js?v=3"></script>
-<script src="tela_inicial.js?v=3"></script>
+<script src="tela_inicial.js?v=4"></script>
 <script src="trava_senha.js?v=2"></script>
 <script src="trava_usuario.js?v=8"></script>
   <script>

@@ -236,7 +236,7 @@
         .afzm-layout{display:flex;gap:20px;align-items:flex-start}
         .afzm-menu{width:220px;flex:0 0 220px;background:#1b2230;border:1px solid #10151f;border-radius:12px;padding:0 0 12px;
           position:sticky;top:16px;box-shadow:0 4px 14px rgba(16,21,31,.18);overflow:hidden}
-        .afzm-cab{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;color:#fff;font-size:14.5px;font-weight:700;border-bottom:1px solid #2a3343}
+        .afzm-cab{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;color:#fff;font-size:14.5px;font-weight:700;border-bottom:1px solid #2a3343}
         .afzm-cab svg{flex:0 0 24px;border-radius:5px}
         .afzm-cab small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;color:#7f8aa0}
         .afzm-sec{color:#7f8aa0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:16px 14px 6px}
@@ -258,7 +258,7 @@
     const item = (k, txt, extra) => `<button type="button" class="afzm-mi" ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg><span class="afzm-txt">${txt}</span>${k === 'prio' ? '<span class="afzm-cont" id="afzm-cont"></span>' : ''}</button>`;
     const layout = document.createElement('div'); layout.className = 'afzm-layout';
     const menu = document.createElement('nav'); menu.id = 'afzMenu'; menu.className = 'afzm-menu';
-    menu.innerHTML = `<div class="afzm-cab">${SIGMA}<div>Controle de AFAZ<small>ENGEMON</small></div></div>
+    menu.innerHTML = `<div class="afzm-cab">${SIGMA}<div>Controle de AFAZ<small>ENGEMON</small></div><button type="button" class="sb-x" title="Esconder o menu" aria-label="Esconder o menu" onclick="window.alternarMenu && window.alternarMenu(true)">«</button></div>
       <div class="afzm-sec">Acompanhamento</div>
       ${item('geral', 'Visão geral', 'data-aba="geral"')}
       ${item('prio', 'Prioridades em aberto', 'data-aba="prio"')}
