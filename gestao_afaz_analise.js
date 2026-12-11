@@ -199,6 +199,7 @@
       try { base = await lerArquivo(arq); preencherFiltros(); desenhar(); }
       catch (err) { $('#afza-fonte').textContent = '⚠ ' + err.message; }
     });
+    menuLateral(sec, abas);
     return true;
   }
 
@@ -213,6 +214,56 @@
     opc('pr', 'Prioridade: todas');
     opc('ts', 'Tipo Site: todos');
     opc('ar', 'Área: todas');
+  }
+
+  // ------------------------------------------------------------ menu lateral (mesmo modelo da Gestão de Frotas)
+  // As abas de cima continuam existindo (escondidas) para a lógica do gestao_afaz.js; o menu só clica nelas.
+  function menuLateral(sec, abas) {
+    if ($('#afzMenu', sec)) return;
+    if (!$('#afzm-estilos')) {
+      const st = document.createElement('style'); st.id = 'afzm-estilos';
+      st.textContent = `
+        .afzm-layout{display:flex;gap:20px;align-items:flex-start}
+        .afzm-menu{width:210px;flex:0 0 210px;background:var(--panel,#fff);border:1px solid var(--line,#e1e5f0);border-radius:14px;
+          padding:10px;position:sticky;top:20px;box-shadow:0 2px 8px rgba(27,36,64,.06)}
+        .afzm-menu .nav-group{margin-bottom:0}
+        .afzm-menu .nav-group-label{cursor:default}
+        .afzm-menu .nav-group-label:hover{color:var(--muted,#6b7590)}
+        .afzm-menu .afzm-cont{margin-left:auto;padding:0 7px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:600}
+        .afzm-menu .afzm-cont:empty{display:none}
+        .afzm-conteudo{flex:1;min-width:0}
+        #sec-afaz .afz-abas{display:none !important}
+        @media (max-width:860px){.afzm-layout{flex-direction:column}.afzm-menu{width:100%;position:static}}`;
+      document.head.appendChild(st);
+    }
+    const layout = document.createElement('div'); layout.className = 'afzm-layout';
+    const menu = document.createElement('nav'); menu.id = 'afzMenu'; menu.className = 'afzm-menu';
+    menu.innerHTML = `<div class="nav-group"><div class="nav-group-label"><span>AFAZ</span></div>
+      <div class="nav-group-items">
+        <div class="nav-item afzm-aba" data-aba="geral"><span class="nav-icon">📊</span> Visão geral</div>
+        <div class="nav-item afzm-aba" data-aba="prio"><span class="nav-icon">🚨</span> Prioridades em aberto <span class="afzm-cont" id="afzm-cont"></span></div>
+        <div class="nav-item afzm-aba" data-aba="analise"><span class="nav-icon">🔎</span> AFAZ Análise</div>
+      </div></div>`;
+    const conteudo = document.createElement('div'); conteudo.className = 'afzm-conteudo';
+    while (sec.firstChild) conteudo.appendChild(sec.firstChild);
+    layout.appendChild(menu); layout.appendChild(conteudo);
+    sec.appendChild(layout);
+
+    const sincronizar = () => {
+      const on = $('button.on', abas);
+      const aba = on ? on.dataset.aba : 'geral';
+      menu.querySelectorAll('.afzm-aba').forEach(x => x.classList.toggle('active', x.dataset.aba === aba));
+      const c = $('#afz-aba-cont', sec);
+      $('#afzm-cont', menu).textContent = c ? c.textContent.trim() : '';
+    };
+    menu.querySelectorAll('.afzm-aba').forEach(it => it.addEventListener('click', () => {
+      const b = $(`button[data-aba="${it.dataset.aba}"]`, abas);
+      if (b) b.click();
+      sincronizar();
+      if (window.afazResize) try { window.afazResize(); } catch (e) {}
+    }));
+    new MutationObserver(sincronizar).observe(abas, { subtree: true, attributes: true, childList: true, characterData: true });
+    sincronizar();
   }
 
   // ------------------------------------------------------------ contas
