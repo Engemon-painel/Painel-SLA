@@ -334,7 +334,8 @@ const BANNER = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEB
 
     alvo.querySelectorAll('.ti-card').forEach(card => {
       card.onclick = () => {
-        if(card.dataset.grupo === 'eser'){ vista = 'eser'; desenhar(); return; }
+        // ALTERADO (11/12/2026): o card ESER abre direto a primeira visão (Consolidado), sem a tela "escolha a visão"
+        if(card.dataset.grupo === 'eser'){ const g = itensDoMenu().grupo; if(g.length){ irPara(g[0].id); return; } vista = 'eser'; desenhar(); return; }
         irPara(card.dataset.nav);
       };
     });
@@ -397,6 +398,35 @@ const BANNER = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEB
       nav.onclick = mostrarInicio;
       sidebar.insertBefore(nav, sidebar.firstChild);
     }
+    // NOVO (11/12/2026): menu lateral no padrão "Controle" (escuro, ícones de linha, letras maiores)
+    if(sidebar && !document.getElementById('sbCab')){
+      const cab = document.createElement('div');
+      cab.id = 'sbCab'; cab.className = 'sb-cab';
+      cab.innerHTML = '<img src="icone.svg" alt="" width="24" height="24"><div>' + esc(NOME_PAINEL) + '<small>ENGEMON</small></div>';
+      sidebar.insertBefore(cab, sidebar.firstChild);
+      const ICO = {
+        'nav-inicio': '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+        'nav-consolidado': '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+        'nav-area': '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+        'nav-site': '<path d="M12 12v9M8 21h8"/><circle cx="12" cy="10" r="2"/><path d="M7.8 5.8a6 6 0 0 0 0 8.4M16.2 5.8a6 6 0 0 1 0 8.4"/>',
+        'nav-fca': '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+        'nav-infra': '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2M10 21v-3h4v3"/>',
+        'nav-preventiva': '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+        'nav-afaz': '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+        'nav-organograma': '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/>',
+        'nav-vagas': '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M19 8v6M16 11h6"/>',
+        'nav-frota': '<path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7.5" cy="20" r="1.5"/><circle cx="16.5" cy="20" r="1.5"/>',
+        'nav-bancohoras': '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'
+      };
+      sidebar.querySelectorAll('.nav-item').forEach(n => {
+        if(!ICO[n.id] || n.querySelector('.sb-ico')) return;
+        const i = document.createElement('span');
+        i.className = 'sb-ico';
+        i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ICO[n.id] + '</svg>';
+        n.insertBefore(i, n.firstChild);
+      });
+    }
+
     // barra "← Início" no topo das páginas abertas pelos cards
     const main = document.querySelector('main.main-content');
     if(main && !document.getElementById('tiFoco')){
