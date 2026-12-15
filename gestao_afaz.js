@@ -885,13 +885,14 @@
     });
   }
 
-  // 5c. Status por mês (aba Logs): Devolvido x Finalizado x Resolvido — desenhado no card do Meta x Executado, barras lado a lado
+  // 5c. Status por mês (aba Logs): Aberto x Resolvido — desenhado no card do Meta x Executado, barras lado a lado
   //     filtro próprio: Todos / Backlog / Entrante
+  //     ALTERADO (15/12/2026): era Devolvido x Finalizado x Resolvido; agora Aberto (Abertura no mês) x Resolvido
   const ST_LOG = [
-    { nome: 'Devolvido', cor: '#1e3a8a', txt: '#475569' },
-    { nome: 'Finalizado', cor: '#16a34a', txt: '#475569' },
-    { nome: 'Resolvido', cor: '#facc15', txt: '#475569' }
+    { nome: 'Aberto', chave: '__aberto', cor: '#1e3a8a', txt: '#475569' },   // AFAZ em aberto HOJE (todos os status não fechados), pelo mês da Abertura
+    { nome: 'Resolvido', chave: 'Resolvido', cor: '#facc15', txt: '#475569' }
   ];
+  const chaveLog = nome => (ST_LOG.find(s => s.nome === nome) || {}).chave || nome;
   // legenda ao lado do gráfico: Backlog (Resolvido x Meta) e Entrante (Resolvido x o que entrou)
   // período = meses com meta informada (aba Programação) · só o status Resolvido conta
   function legendaMeta(meses, metaObj, val) {
@@ -940,10 +941,13 @@
   }
 
   let tpLogs = '';   // '' = Backlog + Entrante
+  // NOVO (15/12/2026): filtro do que aparece no gráfico (Meta / Aberto / Resolvido)
+  const verLogs = { Meta: true, Aberto: true, Resolvido: true };
+  let stAberto = '';   // NOVO (15/12/2026): '' = todos os status em aberto
   function gLogsMes() {
     const L = dados.logsMes;
     const box = $('#afz-prog-st');
-    $('#afz-prog-tit').textContent = 'Meta x Devolvido x Finalizado x Resolvido por mês';
+    $('#afz-prog-tit').textContent = 'Meta x Aberto x Resolvido por mês';
     if (!L || !Object.keys(L).length) {
       box.innerHTML = '';
       $('#afz-prog-sub').textContent = '⚠ Para ver este gráfico, atualize o Office Script do fluxo (script_afaz.ts novo, que lê a aba Logs) e rode o fluxo de novo.';
@@ -954,13 +958,36 @@
     const meses = [];
     for (let m = 1; anoAtual + '-' + String(m).padStart(2, '0') <= mesHoje; m++) meses.push(anoAtual + '-' + String(m).padStart(2, '0'));
     const tiposDe = t => t ? [t] : ['Backlog', 'Entrante', 'Sem tipo'];
-    const val = (m, st, t) => tiposDe(t).reduce((s, x) => s + Number(((L[m] || {})[st] || {})[x] || 0), 0);
-    const totalTipo = t => meses.reduce((s, m) => s + ST_LOG.reduce((a, st) => a + val(m, st.nome, t), 0), 0);
+    // Aberto = AFAZ que hoje estão em aberto (Aberto, Agendamento Técnico, Requisição de Material, Aguardando Aprovação,
+    //   Envio ao Fornecedor, Repor Material, Devolvido, Vistoriado, Pendente...) contados no mês da coluna Abertura
+    const abertos = dados.itens.filter(i => !ehFechado(i.st) && (!stAberto || i.st === stAberto));
+    const val = (m, st, t) => st === '__aberto'
+      ? abertos.filter(i => String(i.ab || '').slice(0, 7) === m && (!t || i.tp === t)).length
+      : tiposDe(t).reduce((s, x) => s + Number(((L[m] || {})[st] || {})[x] || 0), 0);
+    const totalTipo = t => meses.reduce((s, m) => s + ST_LOG.reduce((a, st) => a + val(m, st.chave, t), 0), 0);
 
     // chips Todos / Backlog / Entrante
     const chip = (rot, t) => `<button type="button" class="${tpLogs === t ? 'on' : ''}" data-tp="${t}">${rot} <b>${nf(totalTipo(t))}</b></button>`;
-    box.innerHTML = chip('Todos', '') + chip('Backlog', 'Backlog') + chip('Entrante', 'Entrante');
-    box.querySelectorAll('button').forEach(bt => bt.addEventListener('click', () => { tpLogs = bt.dataset.tp; gLogsMes(); }));
+    const chipVer = (rot, cor) => `<button type="button" class="${verLogs[rot] ? 'on' : ''}" data-ver="${rot}"
+      style="${verLogs[rot] ? `background:${cor};border-color:${cor};color:${rot === 'Resolvido' ? '#0f172a' : '#fff'}` : ''}">${verLogs[rot] ? '✓ ' : ''}${rot}</button>`;
+    box.innerHTML = chip('Todos', '') + chip('Backlog', 'Backlog') + chip('Entrante', 'Entrante') +
+      '<span style="width:1px;background:#e2e8f0;margin:0 6px"></span><span style="font-size:12px;color:#64748b;align-self:center">Mostrar:</span>' +
+      chipVer('Meta', COR_PROG) + ST_LOG.map(st => chipVer(st.nome, st.cor)).join('');
+    // status do Aberto (todos ou um só)
+    const contSt = {};
+    dados.itens.filter(i => !ehFechado(i.st) && i.st).forEach(i => { contSt[i.st] = (contSt[i.st] || 0) + 1; });
+    const sts = Object.keys(contSt).sort((a, b) => contSt[b] - contSt[a]);
+    box.insertAdjacentHTML('beforeend', `<select id="afz-st-aberto" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:999px;font:inherit;font-size:12px;margin-left:4px">
+      <option value="">Aberto: todos os status (${nf(dados.itens.filter(i => !ehFechado(i.st)).length)})</option>
+      ${sts.map(x => `<option value="${esc(x)}"${x === stAberto ? ' selected' : ''}>Aberto: ${esc(x)} (${nf(contSt[x])})</option>`).join('')}</select>`);
+    $('#afz-st-aberto').addEventListener('change', e => { stAberto = e.target.value; gLogsMes(); });
+    box.querySelectorAll('button[data-tp]').forEach(bt => bt.addEventListener('click', () => { tpLogs = bt.dataset.tp; gLogsMes(); }));
+    box.querySelectorAll('button[data-ver]').forEach(bt => bt.addEventListener('click', () => {
+      const k = bt.dataset.ver;
+      verLogs[k] = !verLogs[k];
+      if (!Object.values(verLogs).some(Boolean)) verLogs[k] = true;   // sempre fica pelo menos um
+      gLogsMes();
+    }));
 
     const anos = [...new Set(meses.map(m => m.slice(0, 4)))];
     const total = totalTipo(tpLogs);
@@ -969,8 +996,9 @@
     const vMeta = meses.map(m => metaObj[m] != null && metaObj[m] !== '' ? Number(metaObj[m]) : null);
     const vRes = meses.map(m => val(m, 'Resolvido', tpLogs));
     const pct = meses.map((m, k) => vMeta[k] > 0 ? Math.round(vRes[k] / vMeta[k] * 100) : null);
-    $('#afz-prog-sub').textContent = `${tpLogs || 'Backlog + Entrante'} · total no período: ${nf(total)} · ` +
-      'cada mudança de status registrada na aba Logs, no mês da Data · % abaixo do mês = Resolvido ÷ Meta';
+        // ALTERADO (15/12/2026): sem texto em cima do gráfico (a explicação fica no tooltip)
+    $('#afz-prog-sub').textContent = '';
+    $('#afz-prog-sub').hidden = true;
 
     desenhar('afz-g-prog', {
       type: 'bar',
@@ -978,11 +1006,11 @@
         labels: meses.map((m, k) => [MES_ABREV[+m.slice(5, 7) - 1] + (anos.length > 1 ? '/' + m.slice(2, 4) : ''),
           pct[k] == null ? '—' : pct[k] + '%']),
         datasets: [{
-          label: 'Meta', backgroundColor: COR_PROG, data: vMeta,
+          label: 'Meta', backgroundColor: COR_PROG, data: vMeta, hidden: !verLogs.Meta,
           datalabels: { anchor: 'end', align: 'end', offset: 2, color: '#64748b', font: { size: 11, weight: '600' },
             formatter: v => v ? nf(v) : '' }
         }].concat(ST_LOG.map(st => ({
-          label: st.nome, backgroundColor: st.cor, data: meses.map(m => val(m, st.nome, tpLogs)),
+          label: st.nome, backgroundColor: st.cor, data: meses.map(m => val(m, st.chave, tpLogs)), hidden: !verLogs[st.nome],
           datalabels: { anchor: 'end', align: 'end', offset: 2, color: st.txt, font: { size: 11, weight: '600' },
             formatter: v => v ? nf(v) : '' }
         })))
@@ -997,12 +1025,13 @@
           y: { beginAtZero: true, display: false, grid: { display: false } }
         },
         plugins: {
-          legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14 } },
+          legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14 },
+            onClick: (e, item) => { const k = item.text; if (k in verLogs) { verLogs[k] = !verLogs[k]; if (!Object.values(verLogs).some(Boolean)) verLogs[k] = true; setTimeout(gLogsMes, 0); } } },
           tooltip: { callbacks: {
             title: its => rotMes(meses[its[0].dataIndex]),
             footer: its => {
               const k = its[0].dataIndex, m = meses[k], lab = its[0].dataset.label;
-              const t = (tpLogs || lab === 'Meta') ? '' : `Backlog ${nf(val(m, lab, 'Backlog'))} · Entrante ${nf(val(m, lab, 'Entrante'))}\n`;
+              const t = (tpLogs || lab === 'Meta') ? '' : `Backlog ${nf(val(m, chaveLog(lab), 'Backlog'))} · Entrante ${nf(val(m, chaveLog(lab), 'Entrante'))}\n`;
               return t + (pct[k] == null ? 'Meta não informada' : `Resolvido ÷ Meta: ${pct[k]}%`);
             }
           } }
