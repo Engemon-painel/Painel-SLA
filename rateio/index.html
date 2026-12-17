@@ -42,7 +42,24 @@
   .ct .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct .nm i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
   .ct .hh{text-align:right;font-weight:700}.ct .pc{text-align:right;color:#475569}
   .ct .claro{color:#1b365d;font-weight:700}.ct .outro{color:#b45309}
+  .tq{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 22px}
+  .tq .lin{display:grid;grid-template-columns:1fr 70px 46px;gap:2px 8px;align-items:center;font-size:13px}
+  .tq .nm{font-weight:600;font-size:12px}.tq .hh{text-align:right;font-weight:700}.tq .pc{text-align:right;font-weight:700}
+  .tq .br{grid-column:1/-1;height:6px;background:#eef2f7;border-radius:3px;overflow:hidden}.tq .br span{display:block;height:100%}
+  .tqres{display:flex;gap:18px;margin-bottom:10px;font-size:13px}.tqres b{font-size:16px}
+  body.pr .tq{grid-template-columns:repeat(3,1fr);gap:3px 14px}body.pr .tq .lin{font-size:10.5px;grid-template-columns:1fr 55px 38px}body.pr .tq .nm{white-space:normal}
   .pbar{height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;display:flex;margin-top:4px;grid-column:1/-1}
+  body.pr .menu,body.pr .barra input,body.pr #exp{display:none}
+  body.pr main{margin-left:0;padding:10px 12px}
+  body.pr h1{font-size:18px}body.pr .sub{margin-bottom:6px;font-size:11px}
+  body.pr .kpis{gap:6px;margin-bottom:8px}body.pr .kpi{padding:5px 8px}body.pr .kpi b{font-size:17px}body.pr .kpi small,body.pr .kpi span{font-size:10px}
+  body.pr .card{padding:8px;margin-bottom:8px;overflow:visible}body.pr .card h2{font-size:13px;margin-bottom:4px}
+  body.pr table{font-size:10.5px;color:#000}body.pr th{font-size:10px;padding:3px 4px;position:static;white-space:normal}body.pr td{padding:2px 4px}
+  body.pr .ct{min-width:0;grid-template-columns:1fr 50px 30px;font-size:10px;gap:0 5px}body.pr .ct .nm{white-space:normal;overflow:visible}
+  body.pr .pbar{height:4px;margin-top:2px}body.pr .tag{font-size:9px;padding:0 5px}
+  body.pr td br+span{display:none}
+  @media print{@page{size:A4 landscape;margin:6mm}body{background:#fff}.bt{display:none}.card,.kpi{border-color:#cbd5e1}tr{break-inside:avoid}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   #login{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:10}
   #login form{background:#fff;border-radius:16px;padding:28px 30px;width:min(380px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35)}
   #login h2{margin:0 0 6px;color:var(--azul)}#login p{margin:0 0 16px;color:var(--muted);font-size:13px}
@@ -114,6 +131,7 @@
   document.querySelectorAll('.mi[data-v]').forEach(b => b.onclick = () => {
     vista = b.dataset.v; document.querySelectorAll('.mi[data-v]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
 
+  window.addEventListener('beforeprint', () => document.body.classList.add('pr'));
   function iniciar(){ mesSel = D.meses[D.meses.length - 1] || ''; desenhar(); }
   const P = i => D.pessoas[i] || {};
   const doMes = m => D.linhas.filter(l => l.mes === m);
@@ -125,12 +143,13 @@
       ${(D.avisos || []).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('')}
       <div class="barra">${comMes ? `<select id="mes">${D.meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${rotMes(m)}</option>`).join('')}</select>` : ''}
       <input type="search" id="busca" placeholder="Buscar nome, matrícula ou empresa" value="${esc(busca)}">
-      <button class="bt" id="exp">⬇ Exportar CSV</button></div>`;
+      <button class="bt" id="exp">⬇ Exportar CSV</button> <button class="bt" id="prt" style="background:#475569">${document.body.classList.contains('pr') ? '✖ Sair do modo print' : '🖨 Modo print'}</button></div>`;
   }
   function ligar(exportar){
     const m = $('#mes'); if (m) m.onchange = () => { mesSel = m.value; desenhar(); };
     const b = $('#busca'); b.oninput = () => { busca = b.value; const p = b.selectionStart; desenhar(); const n = $('#busca'); n.focus(); n.setSelectionRange(p, p); };
     $('#exp').onclick = exportar;
+    $('#prt').onclick = () => { document.body.classList.toggle('pr'); desenhar(); };
   }
   function csv(nome, cab, rows){
     const q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
@@ -145,6 +164,19 @@
       <div class="pbar">${cs.map(c => `<span style="width:${c.h / tot * 100}%;background:${c.claro ? '#1b365d' : '#f59e0b'}"></span>`).join('')}</div></div>`; };
   const ctTxt = l => (l.contratos || []).map(c => `${c.cc}: ${String(c.h).replace('.', ',')} h`).join(' | ');
 
+  function totCtr(L){ const m = {}; L.forEach(l => (l.contratos || []).forEach(c => { const x = m[c.cc] = m[c.cc] || { cc: c.cc, claro: c.claro, h: 0 }; x.h += c.h; }));
+    return Object.values(m).sort((a, b) => (b.claro - a.claro) || b.h - a.h); }
+  function quadroCtr(L){
+    const Ls = totCtr(L); if (!Ls.length) return '';
+    const tot = Ls.reduce((s, x) => s + x.h, 0) || 1, cl = Ls.filter(x => x.claro).reduce((s, x) => s + x.h, 0), mx = Math.max(...Ls.map(x => x.h));
+    return `<div class="card"><h2>Total por contrato · para onde vão as horas dessas pessoas</h2>
+      <div class="tqres"><span>Total no mês: <b>${nf(tot, 1)} h</b></span><span style="color:#1b365d">Claro: <b>${nf(cl, 1)} h · ${nf(cl / tot * 100, 1)}%</b></span>
+      <span style="color:#b45309">Outros contratos: <b>${nf(tot - cl, 1)} h · ${nf((tot - cl) / tot * 100, 1)}%</b></span></div>
+      <div class="tq">${Ls.map(x => `<div class="lin"><span class="nm" title="${esc(x.cc)}" style="color:${x.claro ? '#1b365d' : '#b45309'}">${esc(x.cc)}</span>
+        <span class="hh">${nf(x.h, 1)} h</span><span class="pc">${nf(x.h / tot * 100, 1)}%</span>
+        <div class="br"><span style="width:${x.h / mx * 100}%;background:${x.claro ? '#1b365d' : '#f59e0b'}"></span></div></div>`).join('')}</div></div>`;
+  }
+
   function vMes(){
     const L = filtra(doMes(mesSel)).sort((a, b) => (b.he50 + b.he100) - (a.he50 + a.he100) || b.horasClaro - a.horasClaro);
     const he = soma(L, 'he50') + soma(L, 'he100');
@@ -156,6 +188,7 @@
         <div class="kpi"><small>Adicional noturno</small><b>${nf(soma(L, 'adn'), 1)}</b><span>horas</span></div>
         <div class="kpi"><small>Combustível</small><b style="color:#0e7490">${rs(soma(L, 'comb'))}</b><span>${nf(soma(L, 'litros'), 1)} L · ${soma(L, 'abast')} abastec.</span></div>
         <div class="kpi"><small>Pedágio</small><b style="color:#7c3aed">${rs(soma(L, 'ped'))}</b><span>${soma(L, 'passagens')} passagens</span></div></div>
+      ${quadroCtr(L)}
       <div class="card"><h2>Por pessoa · ${rotMes(mesSel || '0000-01')}</h2><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Para onde vão as horas (contrato · horas · % do mês)</th><th>Status</th>
         <th class="n">Hora normal</th><th class="n">HE 50%</th><th class="n">HE 100%</th><th class="n">Adic. not.</th><th class="n">Horas Claro</th><th class="n">% do mês</th>
         <th class="n">Combustível</th><th class="n">Pedágio</th></tr></thead><tbody>`;
