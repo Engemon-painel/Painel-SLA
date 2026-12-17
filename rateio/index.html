@@ -38,6 +38,11 @@
   .gpil{display:flex;align-items:flex-end;gap:3px;height:150px}
   .gb{width:18px;border-radius:4px 4px 0 0}
   .leg{display:flex;gap:14px;font-size:12px;color:#475569;margin-top:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+  .ct{display:grid;grid-template-columns:minmax(180px,1fr) 64px 44px;gap:2px 8px;align-items:center;font-size:12px;min-width:330px}
+  .ct .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct .nm i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+  .ct .hh{text-align:right;font-weight:700}.ct .pc{text-align:right;color:#475569}
+  .ct .claro{color:#1b365d;font-weight:700}.ct .outro{color:#b45309}
+  .pbar{height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;display:flex;margin-top:4px;grid-column:1/-1}
   #login{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:10}
   #login form{background:#fff;border-radius:16px;padding:28px 30px;width:min(380px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35)}
   #login h2{margin:0 0 6px;color:var(--azul)}#login p{margin:0 0 16px;color:var(--muted);font-size:13px}
@@ -62,6 +67,7 @@
   <button class="mi" onclick="location.href='../'">🏠 Início do painel</button>
   <div class="sec">Análise</div>
   <button class="mi on" data-v="mes">📊 Resumo do mês</button>
+  <button class="mi" data-v="ctr">🏢 Por contrato</button>
   <button class="mi" data-v="hist">📈 Histórico</button>
   <button class="mi" data-v="gastos">⛽ Combustível e pedágio</button>
   <button class="mi" data-v="cad">👥 Cadastro</button>
@@ -133,6 +139,12 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
   }
 
+  const ctHtml = l => { const cs = l.contratos || [], tot = l.horasTotal || 1;
+    return `<div class="ct">${cs.map(c => `<span class="nm ${c.claro ? 'claro' : 'outro'}" title="${esc(c.cc)}"><i style="background:${c.claro ? '#1b365d' : '#f59e0b'}"></i>${esc(c.cc)}</span>
+      <span class="hh">${nf(c.h, 1)} h</span><span class="pc">${nf(c.h / tot * 100)}%</span>`).join('')}
+      <div class="pbar">${cs.map(c => `<span style="width:${c.h / tot * 100}%;background:${c.claro ? '#1b365d' : '#f59e0b'}"></span>`).join('')}</div></div>`; };
+  const ctTxt = l => (l.contratos || []).map(c => `${c.cc}: ${String(c.h).replace('.', ',')} h`).join(' | ');
+
   function vMes(){
     const L = filtra(doMes(mesSel)).sort((a, b) => (b.he50 + b.he100) - (a.he50 + a.he100) || b.horasClaro - a.horasClaro);
     const he = soma(L, 'he50') + soma(L, 'he100');
@@ -144,11 +156,11 @@
         <div class="kpi"><small>Adicional noturno</small><b>${nf(soma(L, 'adn'), 1)}</b><span>horas</span></div>
         <div class="kpi"><small>Combustível</small><b style="color:#0e7490">${rs(soma(L, 'comb'))}</b><span>${nf(soma(L, 'litros'), 1)} L · ${soma(L, 'abast')} abastec.</span></div>
         <div class="kpi"><small>Pedágio</small><b style="color:#7c3aed">${rs(soma(L, 'ped'))}</b><span>${soma(L, 'passagens')} passagens</span></div></div>
-      <div class="card"><h2>Por pessoa · ${rotMes(mesSel || '0000-01')}</h2><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Empresa / contrato</th><th>Status</th>
+      <div class="card"><h2>Por pessoa · ${rotMes(mesSel || '0000-01')}</h2><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Para onde vão as horas (contrato · horas · % do mês)</th><th>Status</th>
         <th class="n">Hora normal</th><th class="n">HE 50%</th><th class="n">HE 100%</th><th class="n">Adic. not.</th><th class="n">Horas Claro</th><th class="n">% do mês</th>
         <th class="n">Combustível</th><th class="n">Pedágio</th></tr></thead><tbody>`;
     L.forEach(l => { const p = P(l.i);
-      t += `<tr><td>${esc(p.mat)}</td><td><b>${esc(p.nome)}</b><br><span style="color:#64748b;font-size:11px">${esc(p.servico || '')}</span></td><td>${esc(p.empresa)}</td>
+      t += `<tr><td>${esc(p.mat)}</td><td><b>${esc(p.nome)}</b><br><span style="color:#64748b;font-size:11px">${esc(p.servico || '')}</span></td><td>${ctHtml(l)}</td>
         <td><span class="tag" style="background:${corSt(p.status)}">${esc(p.status || '—')}</span></td>
         <td class="n">${nf(l.hn, 1)}</td><td class="n">${l.he50 ? '<b style="color:#d97706">' + nf(l.he50, 1) + '</b>' : '—'}</td><td class="n">${l.he100 ? '<b style="color:#dc2626">' + nf(l.he100, 1) + '</b>' : '—'}</td>
         <td class="n">${l.adn ? nf(l.adn, 1) : '—'}</td><td class="n"><b>${nf(l.horasClaro, 1)}</b></td><td class="n">${l.horasTotal ? nf(l.horasClaro / l.horasTotal * 100) + '%' : '—'}</td>
@@ -156,8 +168,8 @@
     t += `<tr class="tot"><td colspan="4">Total</td><td class="n">${nf(soma(L, 'hn'), 1)}</td><td class="n">${nf(soma(L, 'he50'), 1)}</td><td class="n">${nf(soma(L, 'he100'), 1)}</td><td class="n">${nf(soma(L, 'adn'), 1)}</td>
       <td class="n">${nf(soma(L, 'horasClaro'), 1)}</td><td></td><td class="n">${rs(soma(L, 'comb'))}</td><td class="n">${rs(soma(L, 'ped'))}</td></tr></tbody></table></div>`;
     $('#app').innerHTML = t;
-    ligar(() => csv('rateio_prestadores_' + mesSel + '.csv', ['Mês','Matrícula','Nome','Empresa/contrato','Serviço','Status','Hora normal','HE 50%','HE 100%','Adic. noturno','Horas Claro','Horas no mês (todos os CC)','Combustível (R$)','Litros','Pedágio (R$)'],
-      L.map(l => { const p = P(l.i); return [rotMes(l.mes), p.mat, p.nome, p.empresa, p.servico, p.status, l.hn, l.he50, l.he100, l.adn, l.horasClaro, l.horasTotal, l.comb, l.litros, l.ped]; })));
+    ligar(() => csv('rateio_prestadores_' + mesSel + '.csv', ['Mês','Matrícula','Nome','Empresa/contrato','Serviço','Status','Hora normal','HE 50%','HE 100%','Adic. noturno','Horas Claro','Horas no mês (todos os CC)','Horas em outros contratos','Para onde vão as horas','Combustível (R$)','Litros','Pedágio (R$)'],
+      L.map(l => { const p = P(l.i); return [rotMes(l.mes), p.mat, p.nome, p.empresa, p.servico, p.status, l.hn, l.he50, l.he100, l.adn, l.horasClaro, l.horasTotal, Math.round((l.horasTotal - l.horasClaro) * 100) / 100, ctTxt(l), l.comb, l.litros, l.ped]; })));
   }
 
   function vHist(){
@@ -179,6 +191,27 @@
     $('#app').innerHTML = t;
     ligar(() => csv('rateio_prestadores_historico.csv', ['Mês','Matrícula','Nome','Hora normal','HE 50%','HE 100%','Adic. noturno','Horas Claro','Combustível (R$)','Litros','Pedágio (R$)'],
       filtra(D.linhas.slice()).sort((a, b) => a.mes.localeCompare(b.mes)).map(l => { const p = P(l.i); return [rotMes(l.mes), p.mat, p.nome, l.hn, l.he50, l.he100, l.adn, l.horasClaro, l.comb, l.litros, l.ped]; })));
+  }
+
+  function vCtr(){
+    const L = filtra(doMes(mesSel)), mapa = {};
+    L.forEach(l => (l.contratos || []).forEach(c => { const m = mapa[c.cc] = mapa[c.cc] || { cc: c.cc, claro: c.claro, h: 0, he: 0, ps: [] };
+      m.h += c.h; m.he += c.he; m.ps.push({ i: l.i, h: c.h, pc: c.h / (l.horasTotal || 1) * 100 }); }));
+    const Ls = Object.values(mapa).sort((a, b) => (b.claro - a.claro) || b.h - a.h), tot = Ls.reduce((s, x) => s + x.h, 0) || 1;
+    const cl = Ls.filter(x => x.claro).reduce((s, x) => s + x.h, 0);
+    let t = topo('Por contrato', 'Horas dessas pessoas distribuídas por centro de custo / contrato', true) +
+      `<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi"><small>Horas no mês (todos os contratos)</small><b>${nf(tot, 1)}</b><span>${L.length} pessoas</span></div>
+        <div class="kpi"><small>Indo para a Claro</small><b>${nf(cl, 1)}</b><span>${nf(cl / tot * 100)}% das horas</span></div>
+        <div class="kpi"><small>Indo para outros contratos</small><b style="color:#b45309">${nf(tot - cl, 1)}</b><span>${nf((tot - cl) / tot * 100)}% das horas</span></div></div>
+      <div class="card"><h2>Contratos · ${rotMes(mesSel || '0000-01')}</h2><table><thead><tr><th>Contrato / centro de custo</th><th class="n">Horas</th><th class="n">% do total</th><th class="n">Hora extra</th><th>Pessoas (horas · % do mês da pessoa)</th></tr></thead><tbody>
+      ${Ls.map(x => `<tr><td><b class="${x.claro ? '' : ''}" style="color:${x.claro ? '#1b365d' : '#b45309'}">${esc(x.cc)}</b>${x.claro ? ' <span class="tag" style="background:#1b365d">Claro</span>' : ''}</td>
+        <td class="n"><b>${nf(x.h, 1)}</b></td><td class="n">${nf(x.h / tot * 100, 1)}%</td><td class="n">${x.he ? nf(x.he, 1) : '—'}</td>
+        <td style="font-size:12px">${x.ps.sort((a, b) => b.h - a.h).map(p => `${esc(P(p.i).nome)} <b>${nf(p.h, 1)} h</b> <span style="color:#64748b">(${nf(p.pc)}%)</span>`).join('<br>')}</td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td class="n">${nf(tot, 1)}</td><td class="n">100%</td><td class="n">${nf(Ls.reduce((s, x) => s + x.he, 0), 1)}</td><td></td></tr></tbody></table></div>`;
+    $('#app').innerHTML = t;
+    ligar(() => { const rows = []; Ls.forEach(x => x.ps.forEach(p => rows.push([rotMes(mesSel), x.cc, x.claro ? 'Claro' : 'Outro', P(p.i).mat, P(p.i).nome, Math.round(p.h * 100) / 100, Math.round(p.pc * 10) / 10])));
+      csv('rateio_por_contrato_' + mesSel + '.csv', ['Mês','Contrato / centro de custo','Claro?','Matrícula','Nome','Horas','% do mês da pessoa'], rows); });
   }
 
   function vGastos(){
@@ -206,7 +239,7 @@
       L.map(({ i }) => { const p = P(i); return [p.mat, p.nome, p.empresa, p.servico, p.inicio, p.fim, p.status, p.supervisor, p.obs]; })));
   }
 
-  function desenhar(){ if (!D) return; ({ mes: vMes, hist: vHist, gastos: vGastos, cad: vCad })[vista](); }
+  function desenhar(){ if (!D) return; ({ mes: vMes, ctr: vCtr, hist: vHist, gastos: vGastos, cad: vCad })[vista](); }
 })();
 </script>
 </body>
