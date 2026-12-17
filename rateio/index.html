@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rateio prestadores · Claro</title>
+<link rel="icon" type="image/svg+xml" href="../icone.svg">
+<meta name="robots" content="noindex,nofollow">
+<style>
+  :root{--navy:#1b2230;--azul:#1b365d;--linha:#e2e8f0;--muted:#64748b;--fundo:#f4f6fa}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 "Segoe UI",Arial,sans-serif;color:#0f172a;background:var(--fundo)}
+  .menu{position:fixed;left:0;top:0;bottom:0;width:250px;background:var(--navy);color:#eef2f7;padding:0 0 12px;overflow:auto}
+  .cab{display:flex;gap:10px;align-items:center;min-height:56px;padding:8px 14px;font-size:17px;font-weight:700;border-bottom:1px solid #2a3343;color:#fff}
+  .cab small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;color:#a9b4c6}
+  .sec{color:#a9b4c6;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:16px 16px 6px}
+  .mi{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;background:none;font:inherit;font-size:16px;color:#eef2f7;text-align:left;cursor:pointer}
+  .mi:hover{background:#252d3c}.mi.on{background:#2c3547;font-weight:700}
+  main{margin-left:250px;padding:22px 28px 40px}
+  h1{margin:0 0 4px;font-size:24px;color:var(--azul)}
+  .sub{color:var(--muted);margin-bottom:16px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:16px}
+  .kpi{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:10px 14px}
+  .kpi small{display:block;color:#475569;font-weight:600;font-size:12px}.kpi b{font-size:24px;color:var(--azul)}.kpi span{display:block;font-size:12px;color:var(--muted)}
+  .barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  select,input[type=search]{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff}
+  .bt{padding:7px 14px;border:0;border-radius:8px;background:var(--azul);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  .card{background:#fff;border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:16px;overflow:auto}
+  .card h2{margin:0 0 10px;font-size:16px;color:var(--azul)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f1f5f9;text-align:left;padding:7px 8px;font-size:12px;color:#334155;position:sticky;top:0;white-space:nowrap}
+  td{padding:6px 8px;border-top:1px solid #eef2f7;vertical-align:top}
+  td.n,th.n{text-align:right;white-space:nowrap}
+  tr.tot td{background:#e8eef7;font-weight:700}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;white-space:nowrap}
+  .graf{display:flex;align-items:flex-end;gap:14px;height:190px;padding:10px 4px 0;border-bottom:1px solid var(--linha)}
+  .gcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:60px}
+  .gpil{display:flex;align-items:flex-end;gap:3px;height:150px}
+  .gb{width:18px;border-radius:4px 4px 0 0}
+  .leg{display:flex;gap:14px;font-size:12px;color:#475569;margin-top:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+  #login{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:10}
+  #login form{background:#fff;border-radius:16px;padding:28px 30px;width:min(380px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35)}
+  #login h2{margin:0 0 6px;color:var(--azul)}#login p{margin:0 0 16px;color:var(--muted);font-size:13px}
+  #login input{width:100%;padding:10px 12px;font-size:15px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:12px}
+  #login .bt{width:100%;padding:10px}#erro{color:#dc2626;font-size:13px;min-height:18px}
+  .aviso{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+  @media(max-width:900px){.menu{position:static;width:auto}main{margin-left:0}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="login"><form id="fLogin" autocomplete="off">
+  <h2>Rateio prestadores</h2>
+  <p>Área restrita. Digite a senha para ver os dados.</p>
+  <input id="senha" type="password" placeholder="Senha" autofocus>
+  <div id="erro"></div>
+  <button class="bt" type="submit">Entrar</button>
+</form></div>
+
+<nav class="menu">
+  <div class="cab"><img src="../icone.svg" width="24" height="24" alt=""><div>Rateio prestadores<small>CLARO · ENGEMON</small></div></div>
+  <div class="sec">Principal</div>
+  <button class="mi" onclick="location.href='../'">🏠 Início do painel</button>
+  <div class="sec">Análise</div>
+  <button class="mi on" data-v="mes">📊 Resumo do mês</button>
+  <button class="mi" data-v="hist">📈 Histórico</button>
+  <button class="mi" data-v="gastos">⛽ Combustível e pedágio</button>
+  <button class="mi" data-v="cad">👥 Cadastro</button>
+  <div class="sec">Sessão</div>
+  <button class="mi" id="sair">🔒 Sair</button>
+</nav>
+
+<main id="app"></main>
+
+<script>
+(function(){
+  'use strict';
+  let D = null, vista = 'mes', mesSel = '', busca = '';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const nf = (v, d = 0) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const rs = v => 'R$ ' + nf(v, 2);
+  const h = v => nf(v, 1) + ' h';
+  const rotMes = m => { const [a, b] = m.split('-'); return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+b - 1] + '/' + a.slice(2); };
+  const corSt = s => /ativo/i.test(s) ? '#16a34a' : /encerr/i.test(s) ? '#94a3b8' : '#d97706';
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+  async function abrir(senha){
+    const r = await fetch('dados.enc.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('Os dados ainda não foram publicados. Suba as planilhas no Rateio-Prestadores.');
+    const e = await r.json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+    const chave = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(e.sal), iterations: e.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let txt;
+    try { txt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.iv) }, chave, b64(e.ct)); }
+    catch (x) { throw new Error('Senha incorreta.'); }
+    return JSON.parse(new TextDecoder().decode(txt));
+  }
+
+  $('#fLogin').addEventListener('submit', async ev => {
+    ev.preventDefault(); $('#erro').textContent = 'Abrindo…';
+    try { D = await abrir($('#senha').value); try { sessionStorage.setItem('rpS', $('#senha').value); } catch (x) {}
+      $('#login').remove(); iniciar(); }
+    catch (x) { $('#erro').textContent = x.message; }
+  });
+  (async () => { let s = ''; try { s = sessionStorage.getItem('rpS') || ''; } catch (x) {}
+    if (s) { try { D = await abrir(s); $('#login').remove(); iniciar(); } catch (x) {} } })();
+  $('#sair').onclick = () => { try { sessionStorage.removeItem('rpS'); } catch (x) {} location.reload(); };
+  document.querySelectorAll('.mi[data-v]').forEach(b => b.onclick = () => {
+    vista = b.dataset.v; document.querySelectorAll('.mi[data-v]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
+
+  function iniciar(){ mesSel = D.meses[D.meses.length - 1] || ''; desenhar(); }
+  const P = i => D.pessoas[i] || {};
+  const doMes = m => D.linhas.filter(l => l.mes === m);
+  const filtra = arr => { const b = busca.toUpperCase(); return !b ? arr : arr.filter(l => (P(l.i).nome + ' ' + P(l.i).mat + ' ' + P(l.i).empresa).toUpperCase().includes(b)); };
+  const soma = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
+
+  function topo(titulo, sub, comMes){
+    return `<h1>${titulo}</h1><div class="sub">${sub} · atualizado em ${new Date(D.geradoEm).toLocaleString('pt-BR')}</div>
+      ${(D.avisos || []).map(a => `<div class="aviso">⚠ ${esc(a)}</div>`).join('')}
+      <div class="barra">${comMes ? `<select id="mes">${D.meses.map(m => `<option value="${m}"${m === mesSel ? ' selected' : ''}>${rotMes(m)}</option>`).join('')}</select>` : ''}
+      <input type="search" id="busca" placeholder="Buscar nome, matrícula ou empresa" value="${esc(busca)}">
+      <button class="bt" id="exp">⬇ Exportar CSV</button></div>`;
+  }
+  function ligar(exportar){
+    const m = $('#mes'); if (m) m.onchange = () => { mesSel = m.value; desenhar(); };
+    const b = $('#busca'); b.oninput = () => { busca = b.value; const p = b.selectionStart; desenhar(); const n = $('#busca'); n.focus(); n.setSelectionRange(p, p); };
+    $('#exp').onclick = exportar;
+  }
+  function csv(nome, cab, rows){
+    const q = x => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+    const f = v => typeof v === 'number' ? String(v).replace('.', ',') : v;
+    const blob = new Blob(['\ufeff' + [cab].concat(rows).map(r => r.map(v => q(f(v))).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function vMes(){
+    const L = filtra(doMes(mesSel)).sort((a, b) => (b.he50 + b.he100) - (a.he50 + a.he100) || b.horasClaro - a.horasClaro);
+    const he = soma(L, 'he50') + soma(L, 'he100');
+    let t = topo('Resumo do mês', 'Pessoas do cadastro que prestam serviço para a Claro e entram no rateio', true) +
+      `<div class="kpis">
+        <div class="kpi"><small>Pessoas no mês</small><b>${L.length}</b><span>de ${D.pessoas.length} no cadastro</span></div>
+        <div class="kpi"><small>Horas na Claro</small><b>${nf(soma(L, 'horasClaro'), 1)}</b><span>todas as horas em CC da Claro</span></div>
+        <div class="kpi"><small>Hora extra</small><b style="color:#d97706">${nf(he, 1)}</b><span>50%: ${nf(soma(L, 'he50'), 1)} · 100%: ${nf(soma(L, 'he100'), 1)}</span></div>
+        <div class="kpi"><small>Adicional noturno</small><b>${nf(soma(L, 'adn'), 1)}</b><span>horas</span></div>
+        <div class="kpi"><small>Combustível</small><b style="color:#0e7490">${rs(soma(L, 'comb'))}</b><span>${nf(soma(L, 'litros'), 1)} L · ${soma(L, 'abast')} abastec.</span></div>
+        <div class="kpi"><small>Pedágio</small><b style="color:#7c3aed">${rs(soma(L, 'ped'))}</b><span>${soma(L, 'passagens')} passagens</span></div></div>
+      <div class="card"><h2>Por pessoa · ${rotMes(mesSel || '0000-01')}</h2><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Empresa / contrato</th><th>Status</th>
+        <th class="n">Hora normal</th><th class="n">HE 50%</th><th class="n">HE 100%</th><th class="n">Adic. not.</th><th class="n">Horas Claro</th><th class="n">% do mês</th>
+        <th class="n">Combustível</th><th class="n">Pedágio</th></tr></thead><tbody>`;
+    L.forEach(l => { const p = P(l.i);
+      t += `<tr><td>${esc(p.mat)}</td><td><b>${esc(p.nome)}</b><br><span style="color:#64748b;font-size:11px">${esc(p.servico || '')}</span></td><td>${esc(p.empresa)}</td>
+        <td><span class="tag" style="background:${corSt(p.status)}">${esc(p.status || '—')}</span></td>
+        <td class="n">${nf(l.hn, 1)}</td><td class="n">${l.he50 ? '<b style="color:#d97706">' + nf(l.he50, 1) + '</b>' : '—'}</td><td class="n">${l.he100 ? '<b style="color:#dc2626">' + nf(l.he100, 1) + '</b>' : '—'}</td>
+        <td class="n">${l.adn ? nf(l.adn, 1) : '—'}</td><td class="n"><b>${nf(l.horasClaro, 1)}</b></td><td class="n">${l.horasTotal ? nf(l.horasClaro / l.horasTotal * 100) + '%' : '—'}</td>
+        <td class="n">${l.comb ? rs(l.comb) : '—'}</td><td class="n">${l.ped ? rs(l.ped) : '—'}</td></tr>`; });
+    t += `<tr class="tot"><td colspan="4">Total</td><td class="n">${nf(soma(L, 'hn'), 1)}</td><td class="n">${nf(soma(L, 'he50'), 1)}</td><td class="n">${nf(soma(L, 'he100'), 1)}</td><td class="n">${nf(soma(L, 'adn'), 1)}</td>
+      <td class="n">${nf(soma(L, 'horasClaro'), 1)}</td><td></td><td class="n">${rs(soma(L, 'comb'))}</td><td class="n">${rs(soma(L, 'ped'))}</td></tr></tbody></table></div>`;
+    $('#app').innerHTML = t;
+    ligar(() => csv('rateio_prestadores_' + mesSel + '.csv', ['Mês','Matrícula','Nome','Empresa/contrato','Serviço','Status','Hora normal','HE 50%','HE 100%','Adic. noturno','Horas Claro','Horas no mês (todos os CC)','Combustível (R$)','Litros','Pedágio (R$)'],
+      L.map(l => { const p = P(l.i); return [rotMes(l.mes), p.mat, p.nome, p.empresa, p.servico, p.status, l.hn, l.he50, l.he100, l.adn, l.horasClaro, l.horasTotal, l.comb, l.litros, l.ped]; })));
+  }
+
+  function vHist(){
+    const tot = D.meses.map(m => { const L = filtra(doMes(m)); return { m, he: soma(L, 'he50') + soma(L, 'he100'), horas: soma(L, 'horasClaro'), comb: soma(L, 'comb'), ped: soma(L, 'ped'), n: L.length }; });
+    const maxH = Math.max(1, ...tot.map(x => x.he)), maxR = Math.max(1, ...tot.map(x => Math.max(x.comb, x.ped)));
+    let t = topo('Histórico', 'Mês a mês (tudo que já foi carregado)', false) +
+      `<div class="card"><h2>Hora extra e gastos por mês</h2><div class="graf">${tot.map(x => `<div class="gcol"><div class="gpil">
+        <div class="gb" title="HE ${nf(x.he, 1)} h" style="height:${x.he / maxH * 140}px;background:#d97706"></div>
+        <div class="gb" title="Combustível ${rs(x.comb)}" style="height:${x.comb / maxR * 140}px;background:#0e7490"></div>
+        <div class="gb" title="Pedágio ${rs(x.ped)}" style="height:${x.ped / maxR * 140}px;background:#7c3aed"></div></div><b>${rotMes(x.m)}</b></div>`).join('')}</div>
+        <div class="leg"><span><i style="background:#d97706"></i>Hora extra (h)</span><span><i style="background:#0e7490"></i>Combustível (R$)</span><span><i style="background:#7c3aed"></i>Pedágio (R$)</span></div></div>
+      <div class="card"><h2>Totais por mês</h2><table><thead><tr><th>Mês</th><th class="n">Pessoas</th><th class="n">Horas Claro</th><th class="n">Hora extra</th><th class="n">Combustível</th><th class="n">Pedágio</th></tr></thead><tbody>
+      ${tot.map(x => `<tr><td><b>${rotMes(x.m)}</b></td><td class="n">${x.n}</td><td class="n">${nf(x.horas, 1)}</td><td class="n">${nf(x.he, 1)}</td><td class="n">${rs(x.comb)}</td><td class="n">${rs(x.ped)}</td></tr>`).join('')}
+      </tbody></table></div><div class="card"><h2>Por pessoa e mês</h2><table><thead><tr><th>Nome</th>${D.meses.map(m => `<th class="n">${rotMes(m)}<br><span style="font-weight:400">HE · comb. · ped.</span></th>`).join('')}</tr></thead><tbody>`;
+    D.pessoas.forEach((p, i) => { const ls = D.meses.map(m => D.linhas.find(l => l.mes === m && l.i === i));
+      if (!ls.some(Boolean) || !filtra(ls.filter(Boolean)).length) return;
+      t += `<tr><td><b>${esc(p.nome)}</b></td>${ls.map(l => `<td class="n">${l ? nf(l.he50 + l.he100, 1) + ' h<br>' + rs(l.comb) + '<br>' + rs(l.ped) : '—'}</td>`).join('')}</tr>`; });
+    t += '</tbody></table></div>';
+    $('#app').innerHTML = t;
+    ligar(() => csv('rateio_prestadores_historico.csv', ['Mês','Matrícula','Nome','Hora normal','HE 50%','HE 100%','Adic. noturno','Horas Claro','Combustível (R$)','Litros','Pedágio (R$)'],
+      filtra(D.linhas.slice()).sort((a, b) => a.mes.localeCompare(b.mes)).map(l => { const p = P(l.i); return [rotMes(l.mes), p.mat, p.nome, l.hn, l.he50, l.he100, l.adn, l.horasClaro, l.comb, l.litros, l.ped]; })));
+  }
+
+  function vGastos(){
+    const G = (D.detalhes || []).filter(g => g.mes === mesSel && filtra([{ i: g.i }]).length).sort((a, b) => P(a.i).nome.localeCompare(P(b.i).nome) || a.data.localeCompare(b.data));
+    let t = topo('Combustível e pedágio', 'Cada lançamento das planilhas do cartão e da tag, só das pessoas do cadastro', true) +
+      `<div class="card"><h2>${G.length} lançamentos · ${rotMes(mesSel || '0000-01')}</h2>${G.length ? '' : '<p style="color:#64748b">Nenhum lançamento neste mês. Suba combustivel_AAAA-MM.xlsx e pedagio_AAAA-MM.xlsx no Rateio-Prestadores.</p>'}
+      <table><thead><tr><th>Nome</th><th>Tipo</th><th>Data</th><th>Placa</th><th>Local / posto / praça</th><th class="n">Litros</th><th class="n">Valor</th></tr></thead><tbody>
+      ${G.map(g => `<tr><td><b>${esc(P(g.i).nome)}</b></td><td><span class="tag" style="background:${g.tipo === 'comb' ? '#0e7490' : '#7c3aed'}">${g.tipo === 'comb' ? 'Combustível' : 'Pedágio'}</span></td>
+        <td>${esc(g.data.split('-').reverse().join('/'))}</td><td>${esc(g.placa)}</td><td>${esc(g.local)}</td><td class="n">${g.litros ? nf(g.litros, 2) : '—'}</td><td class="n">${rs(g.valor)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+    $('#app').innerHTML = t;
+    ligar(() => csv('combustivel_pedagio_' + mesSel + '.csv', ['Mês','Matrícula','Nome','Tipo','Data','Placa','Local','Litros','Valor (R$)'],
+      G.map(g => [rotMes(g.mes), P(g.i).mat, P(g.i).nome, g.tipo === 'comb' ? 'Combustível' : 'Pedágio', g.data, g.placa, g.local, g.litros, g.valor])));
+  }
+
+  function vCad(){
+    const L = filtra(D.pessoas.map((p, i) => ({ i })));
+    $('#app').innerHTML = topo('Cadastro', 'Quem presta serviço para a Claro (vem do cadastro.xlsx)', false) +
+      `<div class="card"><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Empresa / contrato</th><th>Serviço / motivo</th><th>Início</th><th>Fim</th><th>Status</th><th>Supervisor</th><th>Observação</th></tr></thead><tbody>
+      ${L.map(({ i }) => { const p = P(i); return `<tr><td>${esc(p.mat)}</td><td><b>${esc(p.nome)}</b></td><td>${esc(p.empresa)}</td><td>${esc(p.servico)}</td>
+        <td>${esc((p.inicio || '').split('-').reverse().join('/'))}</td><td>${esc((p.fim || '').split('-').reverse().join('/'))}</td>
+        <td><span class="tag" style="background:${corSt(p.status)}">${esc(p.status || '—')}</span></td><td>${esc(p.supervisor)}</td><td>${esc(p.obs)}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
+    ligar(() => csv('cadastro_prestadores.csv', ['Matrícula','Nome','Empresa/contrato','Serviço','Início','Fim','Status','Supervisor','Observação'],
+      L.map(({ i }) => { const p = P(i); return [p.mat, p.nome, p.empresa, p.servico, p.inicio, p.fim, p.status, p.supervisor, p.obs]; })));
+  }
+
+  function desenhar(){ if (!D) return; ({ mes: vMes, hist: vHist, gastos: vGastos, cad: vCad })[vista](); }
+})();
+</script>
+</body>
+</html>
