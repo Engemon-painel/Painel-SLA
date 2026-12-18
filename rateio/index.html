@@ -305,7 +305,7 @@
     $('#app').innerHTML = `<h1>Subir planilha</h1><div class="sub">Escolha o tipo e o mês e selecione o arquivo do jeito que veio. O nome certo é colocado sozinho.</div>
       <div class="card"><div class="up">
         <label for="upTipo">Tipo</label><select id="upTipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-        <label for="upMes">Mês de referência</label><input type="month" id="upMes" value="${mesAnt()}">
+        <label for="upMes">Mês de referência</label><div><input type="month" id="upMes" value="${mesAnt()}"><div id="upMesInfo" style="font-size:13px;font-weight:600;margin-top:4px"></div></div>
         <label for="upArq">Arquivo (.xlsx)</label><input type="file" id="upArq" accept=".xlsx">
         <label>Vai ser salvo como</label><b id="upNome" style="font-family:monospace"></b>
         <label for="upChave">Chave de envio</label>
@@ -316,7 +316,27 @@
       <div class="card" id="upArqs">${tem ? 'Carregando lista…' : '<span style="color:#64748b">Depois de colocar a chave, aparece aqui a lista de planilhas que já estão no repositório.</span>'}</div>`;
     const nome = () => { const t = $('#upTipo').value; return t === 'cadastro' ? 'cadastro.xlsx' : `${t}_${$('#upMes').value}.xlsx`; };
     const atual = () => { $('#upNome').textContent = nome(); $('#upMes').disabled = $('#upTipo').value === 'cadastro'; };
-    $('#upTipo').onchange = atual; $('#upMes').onchange = atual; atual();
+    $('#upTipo').onchange = () => { atual(); lerMes(); }; $('#upMes').onchange = atual; atual();
+    // lê o mês de dentro da planilha (colunas Ano/Mês ou "MM/AAAA" no título) e ajusta o campo Mês
+    let mesArq = '';
+    const lerMes = async () => {
+      mesArq = ''; const f = $('#upArq').files[0], el = $('#upMesInfo'); if (el) el.textContent = '';
+      if (!f || $('#upTipo').value === 'cadastro') return;
+      try {
+        if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', sheetRows: 40 });
+        const v = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames.find(n => /1-ZZE/i.test(n)) || wb.SheetNames[0]], { header: 1, defval: '' });
+        const nn = x => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+        const h = v.findIndex(r => r.some(c => nn(c) === 'ANO') && r.some(c => nn(c) === 'MES'));
+        if (h >= 0) { const ia = v[h].findIndex(c => nn(c) === 'ANO'), im = v[h].findIndex(c => nn(c) === 'MES');
+          const r = v.slice(h + 1).find(r => /^\d{4}$/.test(String(r[ia]).trim()) && /^\d{1,2}$/.test(String(r[im]).trim()));
+          if (r) mesArq = `${String(r[ia]).trim()}-${String(r[im]).trim().padStart(2, '0')}`; }
+        if (!mesArq) { for (const r of v.slice(0, 10)) { const m = /(\d{1,2})\/(\d{4})/.exec(r.join(' ')); if (m) { mesArq = `${m[2]}-${m[1].padStart(2, '0')}`; break; } } }
+      } catch (x) {}
+      if (mesArq) { const mudou = $('#upMes').value !== mesArq; $('#upMes').value = mesArq; atual();
+        if (el) { el.style.color = mudou ? '#d97706' : '#16a34a'; el.textContent = (mudou ? '⚠ Ajustei o mês: ' : '✓ ') + 'a planilha é de ' + rotMes(mesArq) + '.'; } }
+    };
+    $('#upArq').onchange = lerMes;
     const tr = $('#upTroca'); if (tr) tr.onclick = e => { e.preventDefault(); try { localStorage.removeItem('rpChave'); sessionStorage.removeItem('rpChave'); } catch (x) {} vUp(); };
     passos(); listaArqs();
     $('#upEnviar').onclick = async () => {
@@ -327,6 +347,7 @@
       if (!f) { upMsg = [['er', 'Escolha o arquivo .xlsx.']]; return passos(); }
       if (!/\.xlsx$/i.test(f.name)) { upMsg = [['er', 'O arquivo precisa ser .xlsx (Excel).']]; return passos(); }
       if (!$('#upMes').value && $('#upTipo').value !== 'cadastro') { upMsg = [['er', 'Escolha o mês.']]; return passos(); }
+      if (mesArq && $('#upTipo').value !== 'cadastro' && $('#upMes').value !== mesArq && !confirm('A planilha é de ' + rotMes(mesArq) + ', mas você escolheu ' + rotMes($('#upMes').value) + '. Enviar mesmo assim?')) return;
       const alvo = nome(), t0 = new Date(); upOcupado = true;
       upMsg = [['and', `⏳ Enviando ${esc(f.name)} como <b>${esc(alvo)}</b>…`]]; passos();
       try {
