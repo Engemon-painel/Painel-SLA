@@ -60,6 +60,10 @@
   body.pr td br+span{display:none}
   @media print{@page{size:A4 landscape;margin:6mm}body{background:#fff}.bt{display:none}.card,.kpi{border-color:#cbd5e1}tr{break-inside:avoid}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  .up{display:grid;grid-template-columns:200px 1fr;gap:12px 14px;align-items:center;max-width:760px}
+  .up label{font-weight:700;color:#334155}.up select,.up input[type=month],.up input[type=file],.up input[type=password]{width:100%}
+  .passos{margin-top:14px;font-size:14px;line-height:1.9}.passos .ok{color:#16a34a}.passos .er{color:#dc2626;font-weight:700}.passos .and{color:#d97706}
+  .arqs td{font-size:13px}
   #login{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:10}
   #login form{background:#fff;border-radius:16px;padding:28px 30px;width:min(380px,92vw);box-shadow:0 18px 48px rgba(0,0,0,.35)}
   #login h2{margin:0 0 6px;color:var(--azul)}#login p{margin:0 0 16px;color:var(--muted);font-size:13px}
@@ -88,6 +92,8 @@
   <button class="mi" data-v="hist">📈 Histórico</button>
   <button class="mi" data-v="gastos">⛽ Combustível e pedágio</button>
   <button class="mi" data-v="cad">👥 Cadastro</button>
+  <div class="sec">Dados</div>
+  <button class="mi" data-v="up">⬆ Subir planilha</button>
   <div class="sec">Sessão</div>
   <button class="mi" id="sair">🔒 Sair</button>
 </nav>
@@ -97,7 +103,7 @@
 <script>
 (function(){
   'use strict';
-  let D = null, vista = 'mes', mesSel = '', busca = '';
+  let SENHA = '', D = null, vista = 'mes', mesSel = '', busca = '';
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const nf = (v, d = 0) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -121,12 +127,12 @@
 
   $('#fLogin').addEventListener('submit', async ev => {
     ev.preventDefault(); $('#erro').textContent = 'Abrindo…';
-    try { D = await abrir($('#senha').value); try { sessionStorage.setItem('rpS', $('#senha').value); } catch (x) {}
+    try { D = await abrir($('#senha').value); SENHA = $('#senha').value; try { sessionStorage.setItem('rpS', $('#senha').value); } catch (x) {}
       $('#login').remove(); iniciar(); }
     catch (x) { $('#erro').textContent = x.message; }
   });
   (async () => { let s = ''; try { s = sessionStorage.getItem('rpS') || ''; } catch (x) {}
-    if (s) { try { D = await abrir(s); $('#login').remove(); iniciar(); } catch (x) {} } })();
+    if (s) { try { D = await abrir(s); SENHA = s; $('#login').remove(); iniciar(); } catch (x) {} } })();
   $('#sair').onclick = () => { try { sessionStorage.removeItem('rpS'); } catch (x) {} location.reload(); };
   document.querySelectorAll('.mi[data-v]').forEach(b => b.onclick = () => {
     vista = b.dataset.v; document.querySelectorAll('.mi[data-v]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
@@ -272,7 +278,84 @@
       L.map(({ i }) => { const p = P(i); return [p.mat, p.nome, p.empresa, p.servico, p.inicio, p.fim, p.status, p.supervisor, p.obs]; })));
   }
 
-  function desenhar(){ if (!D) return; ({ mes: vMes, ctr: vCtr, hist: vHist, gastos: vGastos, cad: vCad })[vista](); }
+
+  // ---------- Subir planilha (grava no repositório privado Rateio-Prestadores pela API do GitHub) ----------
+  const REPO = 'Engemon-painel/Rateio-Prestadores', PUB = 'Engemon-painel/Painel-SLA';
+  const TIPOS = { he: 'Hora extra (Fechamento do Rateio)', combustivel: 'Combustível', pedagio: 'Pedágio', cadastro: 'Cadastro de prestadores' };
+  const chaveGet = () => { try { return localStorage.getItem('rpChave') || sessionStorage.getItem('rpChave') || ''; } catch (x) { return ''; } };
+  const gh = (url, op = {}) => fetch('https://api.github.com/' + url, Object.assign({}, op, { headers: Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + chaveGet() }, op.headers || {}) }));
+  const mesAnt = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); };
+  const b64de = buf => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(t); };
+  const errGh = r => r.status === 401 ? 'Chave de envio inválida ou vencida. Clique em "trocar chave" e cole uma nova.'
+    : (r.status === 403 || r.status === 404) ? 'A chave não tem permissão de gravar no Rateio-Prestadores (veja se ela inclui esse repositório com Contents: Read and write e se foi aprovada na organização).'
+    : 'O GitHub respondeu erro ' + r.status + '.';
+  let upMsg = [], upOcupado = false;
+
+  async function listaArqs(){
+    const el = $('#upArqs'); if (!el || !chaveGet()) return;
+    try { const r = await gh(`repos/${REPO}/contents/`); if (!r.ok) { el.innerHTML = `<p class="er" style="color:#dc2626">${esc(errGh(r))}</p>`; return; }
+      const fs = (await r.json()).filter(f => /\.xlsx$/i.test(f.name)).sort((a, b) => b.name.localeCompare(a.name));
+      el.innerHTML = `<table class="arqs"><thead><tr><th>Planilhas no Rateio-Prestadores</th><th class="n">Tamanho</th></tr></thead><tbody>${fs.map(f => `<tr><td>${esc(f.name)}</td><td class="n">${nf(f.size / 1024)} KB</td></tr>`).join('')}</tbody></table>`;
+    } catch (x) { el.textContent = 'Não consegui listar as planilhas.'; }
+  }
+  function passos(){ const el = $('#upPassos'); if (el) el.innerHTML = upMsg.map(m => `<div class="${m[0]}">${m[1]}</div>`).join(''); }
+
+  function vUp(){
+    const tem = !!chaveGet();
+    $('#app').innerHTML = `<h1>Subir planilha</h1><div class="sub">Escolha o tipo e o mês e selecione o arquivo do jeito que veio. O nome certo é colocado sozinho.</div>
+      <div class="card"><div class="up">
+        <label for="upTipo">Tipo</label><select id="upTipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <label for="upMes">Mês de referência</label><input type="month" id="upMes" value="${mesAnt()}">
+        <label for="upArq">Arquivo (.xlsx)</label><input type="file" id="upArq" accept=".xlsx">
+        <label>Vai ser salvo como</label><b id="upNome" style="font-family:monospace"></b>
+        <label for="upChave">Chave de envio</label>
+        <div>${tem ? `✅ Chave salva neste computador · <a href="#" id="upTroca">trocar chave</a>`
+          : `<input type="password" id="upChave" placeholder="Cole aqui a chave (github_pat_…)"><br><label style="font-weight:400"><input type="checkbox" id="upLembra" checked> Lembrar neste computador</label>`}</div>
+        <span></span><div><button class="bt" id="upEnviar">⬆ Enviar planilha</button></div>
+      </div><div class="passos" id="upPassos"></div></div>
+      <div class="card" id="upArqs">${tem ? 'Carregando lista…' : '<span style="color:#64748b">Depois de colocar a chave, aparece aqui a lista de planilhas que já estão no repositório.</span>'}</div>`;
+    const nome = () => { const t = $('#upTipo').value; return t === 'cadastro' ? 'cadastro.xlsx' : `${t}_${$('#upMes').value}.xlsx`; };
+    const atual = () => { $('#upNome').textContent = nome(); $('#upMes').disabled = $('#upTipo').value === 'cadastro'; };
+    $('#upTipo').onchange = atual; $('#upMes').onchange = atual; atual();
+    const tr = $('#upTroca'); if (tr) tr.onclick = e => { e.preventDefault(); try { localStorage.removeItem('rpChave'); sessionStorage.removeItem('rpChave'); } catch (x) {} vUp(); };
+    passos(); listaArqs();
+    $('#upEnviar').onclick = async () => {
+      if (upOcupado) return;
+      const f = $('#upArq').files[0], ci = $('#upChave');
+      if (ci) { const v = ci.value.trim(); if (!v) { upMsg = [['er', 'Cole a chave de envio.']]; return passos(); }
+        try { ($('#upLembra').checked ? localStorage : sessionStorage).setItem('rpChave', v); } catch (x) {} }
+      if (!f) { upMsg = [['er', 'Escolha o arquivo .xlsx.']]; return passos(); }
+      if (!/\.xlsx$/i.test(f.name)) { upMsg = [['er', 'O arquivo precisa ser .xlsx (Excel).']]; return passos(); }
+      if (!$('#upMes').value && $('#upTipo').value !== 'cadastro') { upMsg = [['er', 'Escolha o mês.']]; return passos(); }
+      const alvo = nome(), t0 = new Date(); upOcupado = true;
+      upMsg = [['and', `⏳ Enviando ${esc(f.name)} como <b>${esc(alvo)}</b>…`]]; passos();
+      try {
+        const l = await gh(`repos/${REPO}/contents/`); if (!l.ok) throw new Error(errGh(l));
+        const ex = (await l.json()).find(x => x.name === alvo);
+        const body = { message: `Planilha ${alvo} (enviada pela página)`, content: b64de(await f.arrayBuffer()) }; if (ex) body.sha = ex.sha;
+        const r = await gh(`repos/${REPO}/contents/${encodeURIComponent(alvo)}`, { method: 'PUT', body: JSON.stringify(body) });
+        if (!r.ok) throw new Error(errGh(r));
+        upMsg = [['ok', `✅ ${esc(alvo)} ${ex ? 'substituída' : 'enviada'} no Rateio-Prestadores.`], ['and', '⏳ A automação está montando a análise (1 a 3 minutos)…']]; passos(); listaArqs();
+        // espera o dados.enc.json novo chegar no Painel-SLA
+        let ok = false;
+        for (let k = 0; k < 30 && !ok; k++) {
+          await new Promise(res => setTimeout(res, 20000));
+          try { const c = await fetch(`https://api.github.com/repos/${PUB}/commits?path=rateio/dados.enc.json&per_page=1&_=${Date.now()}`, { cache: 'no-store' });
+            const j = c.ok ? await c.json() : []; if (j[0] && new Date(j[0].commit.committer.date) > new Date(t0.getTime() - 30000)) ok = true; } catch (x) {}
+        }
+        if (!ok) throw new Error('A automação ainda não terminou. Veja em Ações no Rateio-Prestadores se ficou ✅ ou ❌.');
+        upMsg[1] = ['ok', '✅ Análise montada.']; upMsg.push(['and', '⏳ Publicando a página (cerca de 1 minuto)…']); passos();
+        let novo = null;
+        for (let k = 0; k < 12 && !novo; k++) { await new Promise(res => setTimeout(res, 15000));
+          try { const d = await abrir(SENHA); if (new Date(d.geradoEm) > new Date(t0.getTime() - 30000)) novo = d; } catch (x) {} }
+        if (!novo) throw new Error('Os dados foram gerados, mas a página ainda não atualizou. Espere 1 minuto e aperte Ctrl+F5.');
+        D = novo; upMsg[2] = ['ok', `✅ Pronto! Dados atualizados (${new Date(D.geradoEm).toLocaleString('pt-BR')}). Meses carregados: ${D.meses.map(rotMes).join(', ')}.`]; passos();
+      } catch (e) { upMsg.push(['er', '❌ ' + esc(e.message)]); passos(); }
+      upOcupado = false;
+    };
+  }
+
+  function desenhar(){ if (!D) return; ({ mes: vMes, ctr: vCtr, hist: vHist, gastos: vGastos, cad: vCad, up: vUp })[vista](); }
 })();
 </script>
 </body>
