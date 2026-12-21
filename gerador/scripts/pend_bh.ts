@@ -57,6 +57,8 @@ function main(workbook: ExcelScript.Workbook, dados?: string): string {
     const hist = garantirHistorico(workbook);
     // ALTERADO (31/10/2026): VT/VR de trabalho em feriado ou fora da escala (supervisor aprova, RH lança)
     if (dados && /"acao"\s*:\s*"VTVR/i.test(String(dados))) return gravarVT(workbook, String(dados));
+    // NOVO (21/12/2026): senha do "Meu espelho de ponto" (o painel manda só a chave embaralhada, nunca a senha)
+    if (dados && /"acao"\s*:\s*"ESPELHO_SENHA"/i.test(String(dados))) return gravarSenhaEspelho(workbook, String(dados));
     if (dados && String(dados).trim()) return gravar(hist, String(dados));
     return JSON.stringify(exportar(workbook, hist));
 }
@@ -941,4 +943,34 @@ function dataIso(v: Cel): string {
     const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (br) return br[3] + "-" + ("0" + br[2]).slice(-2) + "-" + ("0" + br[1]).slice(-2);
     return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+}
+// =====================================================================
+// NOVO (21/12/2026): SENHA DO "MEU ESPELHO DE PONTO"
+// O colaborador cria a própria senha na página espelho/ do painel. A página manda
+// só a chave dele embaralhada com a senha (a senha NUNCA chega aqui). Fica na aba
+// ACESSOS_ESPELHO (uma linha por matrícula). O gerador do painel confere a "Prova".
+// Para liberar o PRIMEIRO acesso de novo (esqueceu a senha): apague a linha da pessoa.
+// =====================================================================
+const ABA_ESPELHO = "ACESSOS_ESPELHO";
+const COLS_ESPELHO = ["Matricula_6", "Sal", "IV", "Chave", "Prova", "Data_Alteracao"];
+function gravarSenhaEspelho(workbook: ExcelScript.Workbook, dados: string): string {
+    let c: { [k: string]: string };
+    try { c = JSON.parse(dados) as { [k: string]: string }; }
+    catch (e) { return JSON.stringify({ ok: false, erro: "Conteúdo recebido não é JSON." }); }
+    const m = mat6(String(c.matricula || ""));
+    const campos = [c.sal, c.iv, c.chave, c.prova].map(x => String(x || ""));
+    if (!m || campos.some(x => !/^[A-Za-z0-9+\/=]{8,400}$/.test(x))) return JSON.stringify({ ok: false, erro: "Dados incompletos." });
+    let ws = workbook.getWorksheet(ABA_ESPELHO);
+    if (!ws) {
+        ws = workbook.addWorksheet(ABA_ESPELHO);
+        ws.getRange("A:A").setNumberFormat("@");
+        ws.getRange("A1:F1").setValues([COLS_ESPELHO]);
+    }
+    const usado = ws.getUsedRange();
+    const v = usado ? usado.getValues() : [COLS_ESPELHO];
+    let linha = -1;
+    for (let r = 1; r < v.length; r++) if (mat6(v[r][0] as Cel) === m) { linha = r; break; }
+    if (linha < 0) linha = Math.max(v.length, 1);
+    ws.getRangeByIndexes(linha, 0, 1, 6).setValues([["02 - " + m, campos[0], campos[1], campos[2], campos[3], new Date().toISOString()]]);
+    return JSON.stringify({ ok: true });
 }
