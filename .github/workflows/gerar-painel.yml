@@ -58,6 +58,14 @@ jobs:
           node --max-old-space-size=6000 gerador/gerar.js --entrada /tmp/bases --saida . --arquivos "$ARQUIVOS" --modo "$MODO" --guardar /tmp/guardar
           echo "status=$?" >> "$GITHUB_OUTPUT"
 
+      # NOVO (21/12/2026): espelho de ponto individual (um arquivo trancado por colaborador; em teste grava em _teste/espelho)
+      - name: Espelho de ponto individual
+        if: always()
+        env:
+          ESPELHO_CHAVE: ${{ secrets.ESPELHO_CHAVE }}
+        run: |
+          if [ "$MODO" = "producao" ]; then node gerador/espelho.js --entrada /tmp/bases --saida espelho; else node gerador/espelho.js --entrada /tmp/bases --saida _teste/espelho; fi
+
       - name: Guardar a base completa no Painel-dados (privado)
         if: always()
         env:
@@ -77,6 +85,7 @@ jobs:
           # só os JSONs do painel (raiz) e da pasta _teste — nunca a pasta node_modules
           git rm -r -q --cached --ignore-unmatch gerador/node_modules gerador/package-lock.json
           git add -A -- ':(glob)*.json'
+          if [ -d espelho ]; then git add -A -- espelho; fi
           if [ -d _teste ]; then git add -A -- _teste; fi
           if git diff --cached --quiet; then echo "Nada mudou."; exit 0; fi
           git commit -m "Atualização automática (gerador) – $ARQUIVOS [$MODO]"
