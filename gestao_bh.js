@@ -254,6 +254,11 @@ ${C} .bh-sel{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;font:in
 ${C} .bh-pd-det{max-width:300px;white-space:normal;min-width:200px;font-size:11.5px;color:#334155}
 ${C} .bh-pd-just{max-width:260px;white-space:normal;min-width:160px}
 ${C} .bh-pd-just small,${C} .bh-pd-env,${C} .bh-pd-err{display:block;font-size:11px;color:#64748b;white-space:normal}
+${C} .bh-av-chip{display:block;margin-top:3px;padding:1px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;width:max-content;cursor:pointer}
+${C} .bh-av-chip.atr{background:#fee2e2;color:#991b1b}
+${C} .bh-av-alerta{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+${C} .bh-av-alerta.atr{background:#fef2f2;border-color:#fca5a5;color:#7f1d1d}
+${C} .bh-av-alerta button,${C} .bh-av-bt{margin-left:8px;border:0;border-radius:999px;padding:5px 12px;background:#0e7c86;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 ${C} .bh-pd-env{color:#2563eb}${C} .bh-pd-trat{display:block;margin-top:3px;padding:1px 7px;border-radius:999px;background:#dbeafe;color:#0b3a75;font-size:11px;font-weight:700;width:max-content}${C} .bh-pd-err{color:#dc2626;font-weight:600;max-width:200px}${C} .bh-pd-dev{display:block;margin-top:4px;padding:4px 8px;border-radius:8px;background:#fee2e2;border-left:3px solid #dc2626;color:#991b1b;font-size:11px;font-weight:700;max-width:240px;white-space:normal}${C} .bh-pd-dev span{display:block;font-weight:500;color:#7f1d1d}
 ${C} .bh-pd-btn{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:#0b3a75;white-space:nowrap}
 ${C} .bh-pd-btn:hover{border-color:#0b3a75}
@@ -295,6 +300,7 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
       <button type="button" data-aba="faixa"><span class="ic">👥</span>Funcionários por Faixa</button>
       <button type="button" data-aba="evol"><span class="ic">📈</span>Evolução por Supervisor</button>
       <button type="button" data-aba="pend"><span class="ic">📝</span>Pendências<span class="bh-cont" hidden></span></button>
+      <button type="button" data-aba="aval"><span class="ic">🧑‍🎓</span>Avaliação de experiência<span class="bh-cont" hidden></span></button>
       <button type="button" data-aba="atraso"><span class="ic">⏰</span>Atrasos<span class="bh-cont" hidden></span></button>
       <button type="button" data-aba="falta"><span class="ic">🚫</span>Faltas<span class="bh-cont" hidden></span></button>
       <button type="button" data-aba="rh"><span class="ic">🧾</span>Resposta do RH<span class="bh-cont" hidden></span></button>
@@ -416,6 +422,7 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
 
     <!-- ================= ABA: PENDÊNCIAS ================= -->
     <div class="bh-aba" data-p="pend" hidden>
+      <div id="bh-av-aviso"></div>
       <div id="bh-pd-msg"></div>
       <div class="bh-pd-kpis" id="bh-pd-kpis"></div>
       <div class="bh-pd-graf" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;margin-bottom:12px">
@@ -524,6 +531,16 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
           <p class="sub" id="bh-es-sub">Carregando…</p>
           <div class="bh-tab" style="max-height:640px"><table><thead><tr><th>Alerta</th><th>Matrícula</th><th>Nome</th><th>Centro de Custo</th><th>Turno</th><th class="num" title="Dias corridos do período no espelho (do início da folha ou da admissão até o último dia com batida)">Dias no período</th><th class="num" title="Dias com &quot;Ausente&quot; registrado no espelho">Dias Ausente registrados</th><th class="num" title="Dias ausente ÷ dias no período">% Absenteísmo</th><th class="num">Horas absenteísmo acumuladas</th></tr></thead><tbody id="bh-es-body"></tbody></table></div>
         </div>
+      </div>
+    </div>
+
+    <!-- ================= ABA: AVALIAÇÃO DE EXPERIÊNCIA (NOVO 30/12/2026) ================= -->
+    <div class="bh-aba" data-p="aval" hidden>
+      <div class="bh-pd-kpis" id="bh-av-kpis"></div>
+      <div class="bh-c s12">
+        <h3>Avaliação de experiência para responder</h3>
+        <p class="sub" id="bh-av-sub" style="margin:0 0 10px">Carregando…</p>
+        <div class="bh-tab" style="max-height:640px"><table><thead><tr><th>Situação</th><th>Técnico</th><th>Supervisor</th><th>Admissão</th><th>Etapa</th><th>Prazo</th><th></th></tr></thead><tbody id="bh-av-body"></tbody></table></div>
       </div>
     </div>
 
@@ -659,6 +676,7 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
     el.querySelectorAll('.bh-filtros [data-nao]').forEach(c => { c.hidden = c.dataset.nao.split(' ').includes(nome); });
     if (nome === 'evol' && !hist && !carregandoHist) abrirHistorico();
     if (nome === 'espelho') renderEspelho();
+    if (nome === 'aval') renderAval();
     setTimeout(() => window.bhResize(), 30);
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 10);
   }
@@ -1676,7 +1694,7 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
         <td>${fechado ? '' : `<input type="checkbox" class="bh-pd-ck"${pendSel.has(i.id) ? ' checked' : ''}>`}</td>
         <td>${tag(s, COR_SIT[s] || '#94a3b8')}${j.enviado ? '<small class="bh-pd-env">enviado · aguardando atualização</small>' : ''}${devRH(j) ? marcaDev(j) : s === 'Erro na Justificativa' ? `<small class="bh-pd-err">${esc(auto)}</small>` : ''}${ehTratada(i) ? '<small class="bh-pd-trat" title="Foi justificada e, na atualização da base, não aparece mais: a pendência foi tratada no ponto">✅ Tratada · saiu da base</small>' : ''}</td>
         <td><b>${esc(i.tipo)}</b>${ehSemAlmoco(i) ? '<small style="display:block;margin-top:2px;padding:1px 6px;border-radius:999px;background:#fed7aa;color:#9a3412;font-weight:700;width:max-content" title="Erro de parametrização do almoço: só entrada e saída, e o sistema contou o almoço como hora extra">⚙️ Erro de parametrização do almoço</small>' : ''}${i.hist && !ehTratada(i) ? `<small style="display:block;color:#64748b">${pendFimBase && String(i.d || '') > pendFimBase ? 'só no histórico (TRATATIVA_GESTORES)' : 'fora da base atual'}</small>` : ''}</td>
-        <td class="nm" title="${esc(i.n)} · ${esc(i.m)}">${esc(i.n)}<small>${esc(i.m)} · ${esc(i.area || '')}</small></td>
+        <td class="nm" title="${esc(i.n)} · ${esc(i.m)}">${esc(i.n)}<small>${esc(i.m)} · ${esc(i.area || '')}</small>${chipAval(i.m)}</td>
         <td>${dataBr(i.d).slice(0, 5)}<small style="display:block;color:#64748b">${esc(i.dia || '')}</small></td>
         <td class="bh-pd-det" title="${esc(i.det)}">${esc(i.det)}</td>
         <td>${esc(i.sup || '—')}</td>
@@ -2860,7 +2878,53 @@ ${C} .bh-modal-pe{display:flex;gap:8px;align-items:center;margin-top:10px;flex-w
     renderFaixas(itens);
     if (hist) renderEvolucao();
     if (pend) { renderPend(); renderAndamento(); }
+    carregarAval();
   }
+
+  // ---------- NOVO (30/12/2026): ALERTA de avaliação de experiência no Banco de Horas ----------
+  //   Lista dos técnicos com avaliação de experiência ABERTA (vence em até 7 dias) ou ATRASADA (gestao_avaliacao.js).
+  //   Aparece: 1) aba própria com contador; 2) aviso no topo das Pendências; 3) etiqueta ao lado do nome na tabela de pendências.
+  let AVP = null, avCarregando = false;
+  const avMat = m => String(m || '').replace(/\D/g, '').slice(-6).replace(/^0+/, '');
+  function carregarAval(forcar) {
+    if (avCarregando || (AVP && !forcar) || !window.avalExp) return;
+    avCarregando = true;
+    window.avalExp.pendentes().then(l => { AVP = l || []; avCarregando = false; renderAval(); if (pend) renderPend(); }).catch(() => { avCarregando = false; });
+  }
+  window.addEventListener('avalExpMudou', () => carregarAval(true));
+  function avalFiltradas() {
+    const t = v => String(v || '').trim();
+    return (AVP || []).filter(a => !filtro.sup || t(a.sup) === t(filtro.sup));
+  }
+  function avalDe(m) { const k = avMat(m); return k ? (AVP || []).filter(a => avMat(a.mat) === k) : []; }
+  function chipAval(m) {
+    const l = avalDe(m); if (!l.length) return '';
+    const a = l[0];
+    return `<small class="bh-av-chip${a.atrasada ? ' atr' : ''}" data-av="${esc(a.mat)}|${esc(a.etapa)}" title="Avaliação de experiência ${esc(a.etapa)} dias · prazo ${dataBr(a.prazo)}${l.length > 1 ? ' · +' + (l.length - 1) + ' etapa(s)' : ''} · clique para avaliar">📝 Avaliação ${esc(a.etapa)}d ${a.atrasada ? 'atrasada · ' + a.dias + 'd' : 'vence em ' + a.dias + 'd'}</small>`;
+  }
+  function renderAval() {
+    const el = document.getElementById(CONTAINER); if (!el) return;
+    const l = avalFiltradas(), atr = l.filter(a => a.atrasada).length, ven = l.length - atr;
+    const nav = el.querySelector('.bh-nav button[data-aba="aval"] .bh-cont');
+    if (nav) { nav.textContent = l.length; nav.hidden = !l.length; nav.style.background = atr ? '#dc2626' : '#d97706'; }
+    const av = el.querySelector('#bh-av-aviso');
+    if (av) av.innerHTML = l.length ? `<div class="bh-aviso bh-av-alerta${atr ? ' atr' : ''}">🧑‍🎓 <b>${l.length} avaliação(ões) de experiência para responder</b>${atr ? ` · <b>${atr} atrasada(s)</b>` : ''}${ven ? ` · ${ven} vencendo em até 7 dias` : ''} <button type="button" class="bh-av-ver">Ver e responder</button></div>` : '';
+    if (av) av.querySelectorAll('.bh-av-ver').forEach(b => b.onclick = () => irAba('aval'));
+    const body = el.querySelector('#bh-av-body'); if (!body) return;
+    el.querySelector('#bh-av-kpis').innerHTML = [['🔴 Atrasadas', atr, '#dc2626'], ['🟠 Vencem em até 7 dias', ven, '#d97706'], ['Total para responder', l.length, '#334155']]
+      .map(k => `<div class="bh-k" style="background:${k[2]};opacity:1;cursor:default"><small>${k[0]}</small><b>${k[1]}</b><span>${k[0] === 'Total para responder' ? 'técnicos em experiência' : 'avaliações'}</span></div>`).join('');
+    el.querySelector('#bh-av-sub').textContent = AVP === null ? 'Carregando…' : 'Técnicos admitidos no período de experiência com a avaliação de 30, 50 ou 75 dias aberta (abre 7 dias antes do prazo) ou atrasada. Segue o filtro de supervisor. Clique em Avaliar para responder.';
+    body.innerHTML = AVP === null ? '<tr><td colspan="7">Carregando…</td></tr>' : l.length ? l.map(a => `<tr>
+      <td><b style="color:${a.atrasada ? '#dc2626' : '#b45309'}">${a.atrasada ? '🔴 Atrasada · ' + a.dias + 'd' : '🟠 Vence em ' + a.dias + 'd'}</b></td>
+      <td class="nm">${esc(a.nome)}<small>${esc(a.mat)}</small></td><td>${esc(a.sup || '—')}</td><td>${dataBr(a.adm)}</td><td><b>${esc(a.etapa)} dias</b></td><td>${dataBr(a.prazo)}</td>
+      <td><button type="button" class="bh-av-bt" data-av="${esc(a.mat)}|${esc(a.etapa)}">📝 Avaliar</button></td></tr>`).join('')
+      : '<tr><td colspan="7" style="color:#16a34a;font-weight:700">✅ Nenhuma avaliação de experiência pendente nesse filtro.</td></tr>';
+    body.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const [m, e] = b.dataset.av.split('|'); window.avalExp && window.avalExp.abrir(m, e); });
+  }
+  document.addEventListener('click', ev => {
+    const c = ev.target.closest && ev.target.closest('.bh-av-chip[data-av]'); if (!c) return;
+    ev.stopPropagation(); const [m, e] = c.dataset.av.split('|'); window.avalExp && window.avalExp.abrir(m, e);
+  }, true);
 
   // ALTERADO (30/10/2026): idade REAL das horas (antes era uma proporção fixa vinda da consulta do Excel).
   // Usa o histórico mensal do banco (dados.json → bancoHoras): cada folha que fechou com crédito vira um
