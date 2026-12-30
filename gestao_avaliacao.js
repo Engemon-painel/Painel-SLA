@@ -389,6 +389,7 @@
         o.__em = new Date().toISOString().replace('T', ' ').slice(0, 16);
         AVAL[c.mat + '|' + etapa] = o; salvarLocal(c.mat + '|' + etapa, o);
         render(); fechar();
+        try { window.dispatchEvent(new Event('avalExpMudou')); } catch (e) { }   // avisa o Banco de Horas (alertas)
       } catch (e) {
         msg.innerHTML = `<span style="color:#b91c1c;">Não gravou: ${esc(e.message)}</span>`;
         bt.disabled = false; bt.textContent = 'Salvar avaliação';
@@ -694,6 +695,27 @@
     render();
     if (!carregado) carregar().then(() => { render(); renderSaida(); });
   }
+  // NOVO (30/12/2026): alertas para o Banco de Horas (Pendências de ponto) — quem tem avaliação de experiência
+  //   ABERTA (vence em até 7 dias) ou ATRASADA. window.avalExp.pendentes() e window.avalExp.abrir(mat, etapa).
+  function pendentesAval() {
+    const hoje = hojeIso(), out = [];
+    COLABS.forEach(c => ETAPAS.forEach(e => {
+      const s = situacao(c, e);
+      if (s.r) return;
+      const atrasada = hoje > s.prazo, falta = dias(hoje, s.prazo);
+      if (!atrasada && falta > 7) return;
+      out.push({ mat: c.mat, nome: c.nome, sup: c.sup, adm: c.adm, etapa: e, prazo: s.prazo, txt: s.txt, cor: s.cor, atrasada, dias: atrasada ? dias(s.prazo, hoje) : falta });
+    }));
+    return out.sort((a, b) => (b.atrasada - a.atrasada) || String(a.prazo).localeCompare(String(b.prazo)) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  }
+  window.avalExp = {
+    pendentes: () => (carregado ? Promise.resolve() : carregar()).then(pendentesAval),
+    abrir: (mat, etapa) => {
+      try { if (typeof window.mostrarPagina === 'function') window.mostrarPagina('organograma'); } catch (e) { console.warn(e); }
+      montarPagina(); trocarAbaOrg('aval');
+      (carregado ? Promise.resolve() : carregar()).then(() => { render(); if (mat && etapa) abrir(mat, etapa); });
+    }
+  };
   const prep = () => montarPagina();
   // o script fica no fim do <body>: a página Organograma já existe → monta as abas já
   if (document.getElementById('pagina-organograma')) prep(); else document.addEventListener('DOMContentLoaded', prep);
